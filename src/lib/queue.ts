@@ -64,6 +64,26 @@ function asList<T>(value: T | T[] | null): T[] {
   return Array.isArray(value) ? value : [value];
 }
 
+// PostgREST .in() filters go in the GET URL; Supabase's gateway rejects
+// very long URLs with a bare 400 "Bad Request" (hit at ~700 UUIDs). Batch
+// so each request URL stays small.
+const IN_CHUNK_SIZE = 200;
+
+async function selectInChunks<T>(
+  ids: string[],
+  query: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: unknown }>
+): Promise<T[]> {
+  const results = await Promise.all(
+    Array.from({ length: Math.ceil(ids.length / IN_CHUNK_SIZE) }, (_, i) =>
+      query(ids.slice(i * IN_CHUNK_SIZE, (i + 1) * IN_CHUNK_SIZE))
+    )
+  );
+  return results.flatMap(({ data, error }) => {
+    if (error) throw error;
+    return data ?? [];
+  });
+}
+
 const ENTITY_COLUMNS =
   "id, company_id, relationship_state, composite_score, top_reason, last_signal_at, companies(name, domain, is_target_account, has_open_opp, matches_icp, is_customer, country)";
 const ENTITY_COLUMNS_WITHOUT_IS_CUSTOMER =
@@ -99,13 +119,14 @@ export async function getQueueEntities(): Promise<QueueEntity[]> {
 
   const channelsByEntity = new Map<string, Set<OriginChannel>>();
   if (entityIds.length > 0) {
-    const { data: links, error: linksError } = await supabase
-      .from("entity_signals")
-      .select("entity_id, signals(origin_channel)")
-      .in("entity_id", entityIds);
-    if (linksError) throw linksError;
+    const links = await selectInChunks(entityIds, (chunk) =>
+      supabase
+        .from("entity_signals")
+        .select("entity_id, signals(origin_channel)")
+        .in("entity_id", chunk)
+    );
 
-    for (const link of (links ?? []) as unknown as EntitySignalLink[]) {
+    for (const link of links as unknown as EntitySignalLink[]) {
       const set = channelsByEntity.get(link.entity_id) ?? new Set<OriginChannel>();
       for (const s of asList(link.signals)) set.add(s.origin_channel);
       channelsByEntity.set(link.entity_id, set);
@@ -118,14 +139,17 @@ export async function getQueueEntities(): Promise<QueueEntity[]> {
   const contactEmailByCompany = new Map<string, string>();
   const companyIds = [...new Set(rows.map((r) => r.company_id))];
   if (companyIds.length > 0) {
-    const { data: contactRows, error: contactsError } = await supabase
-      .from("contacts")
-      .select("company_id, email")
-      .in("company_id", companyIds)
-      .not("email", "is", null)
-      .order("updated_at", { ascending: false });
-    if (contactsError) throw contactsError;
-    for (const c of contactRows ?? []) {
+    // Each company's contacts all land in one chunk, so per-chunk
+    // updated_at ordering keeps "most recent email per company" correct.
+    const contactRows = await selectInChunks(companyIds, (chunk) =>
+      supabase
+        .from("contacts")
+        .select("company_id, email")
+        .in("company_id", chunk)
+        .not("email", "is", null)
+        .order("updated_at", { ascending: false })
+    );
+    for (const c of contactRows) {
       if (!contactEmailByCompany.has(c.company_id) && c.email) {
         contactEmailByCompany.set(c.company_id, c.email);
       }
