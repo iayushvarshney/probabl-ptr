@@ -1,5 +1,6 @@
 import { MorningQueue } from "@/components/MorningQueue";
 import { RefreshQueueButton } from "@/components/RefreshQueueButton";
+import { isDemoMode } from "@/lib/demo-mode";
 import { getQueueEntities } from "@/lib/queue";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,8 @@ export default async function Home() {
         </div>
         <RefreshQueueButton />
       </header>
-      <MorningQueue entities={entities} />
+      {/* Demo mode: letter avatars only — no requests to Google's favicon service. */}
+      <MorningQueue entities={entities} showLogos={!isDemoMode()} />
     </div>
   );
 }

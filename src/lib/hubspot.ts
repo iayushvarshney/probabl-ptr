@@ -462,12 +462,9 @@ export type HubSpotCompanyDetails = {
  * pattern as getCompanyOwnerId below. */
 export async function getCompanyDetails(companyId: string): Promise<HubSpotCompanyDetails> {
   if (USE_MOCK_HUBSPOT) {
-    return {
-      industry: "Software",
-      lifecycleStage: "Opportunity",
-      lastActivityDate: new Date().toISOString(),
-      website: null,
-    };
+    // All null so the caller falls back to what's stored in Supabase —
+    // otherwise every company in a demo/seeded DB would read "Software".
+    return { industry: null, lifecycleStage: null, lastActivityDate: null, website: null };
   }
 
   const result = await hubspotRequest<{ properties: Record<string, string | null> }>(

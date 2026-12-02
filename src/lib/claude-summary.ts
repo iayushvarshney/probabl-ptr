@@ -58,7 +58,7 @@ export async function generateEntitySummary(detail: EntityDetail): Promise<strin
   if (USE_MOCK_CLAUDE) {
     const company = detail.company.name ?? detail.company.domain ?? "This account";
     const channels = [...new Set(detail.signals.map((s) => s.originChannel))].join(", ") || "unknown channels";
-    return `${company} has ${detail.signals.length} signal(s) via ${channels}. [mock summary]`;
+    return `${company} has ${detail.signals.length} signal(s) via ${channels}. Ranked on its composite score: ${detail.topReason ?? "recent activity"}.`;
   }
 
   const message = await anthropic.messages.create({
@@ -86,7 +86,9 @@ export async function generateCompanyBlurb(company: EntityDetail["company"]): Pr
   const name = company.name ?? company.domain ?? "This company";
 
   if (USE_MOCK_CLAUDE) {
-    return `${name} is a company${company.industry ? ` in the ${company.industry} industry` : ""}. [mock company blurb]`;
+    return `${name} is a company${company.industry ? ` in the ${company.industry} industry` : ""}${
+      company.domain ? `, online at ${company.domain}` : ""
+    }.`;
   }
 
   const context = `
@@ -171,7 +173,7 @@ export async function generateSignalSummaries(
         s.id,
         `${s.signalType.replace(/_/g, " ")} via ${s.originChannel}${
           s.campaign ? ` (campaign: ${s.campaign})` : ""
-        }. [mock signal summary]`,
+        }.`,
       ])
     );
   }
@@ -241,7 +243,7 @@ export async function generateContactRecommendations(
     return Object.fromEntries(
       detail.contacts.map((c, i) => [
         c.id,
-        { reason: "Tied to this account's recent activity. [mock reason]", rank: i + 1 },
+        { reason: "Tied to this account's recent activity.", rank: i + 1 },
       ])
     );
   }
@@ -289,7 +291,7 @@ export async function generateOutreachDraft(
     const company = detail.company.name ?? detail.company.domain ?? "there";
     return {
       subject: `Quick question about ${company}`,
-      body: `Hi,\n\nNoticed some recent activity from your team and wanted to reach out. [mock outreach draft]\n\nBest,\nProbabl`,
+      body: `Hi ${targetContact.fullName?.split(" ")[0] ?? "there"},\n\nI noticed your team at ${company} has been exploring scikit-learn and Probabl recently, and wanted to check in. Happy to share how other teams are getting models from notebooks into production. Would a short call next week be useful?\n\nBest,\nProbabl`,
     };
   }
 

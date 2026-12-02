@@ -173,14 +173,22 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Failed to generate recommendations");
       const recommendations = json.recommendations as Record<string, { reason: string; rank: number }>;
-      setDetail((prev) => ({
-        ...prev,
-        contacts: prev.contacts.map((c) =>
-          recommendations[c.id]
-            ? { ...c, outreachReason: recommendations[c.id].reason, outreachRank: recommendations[c.id].rank }
-            : c
-        ),
-      }));
+      // Only returned in USE_MOCK_CLAUDE demo mode (see lib/demo-contacts.ts).
+      const newContacts = (json.newContacts ?? []) as EntityDetail["contacts"];
+      setDetail((prev) => {
+        const existingIds = new Set(prev.contacts.map((c) => c.id));
+        return {
+          ...prev,
+          contacts: [
+            ...prev.contacts.map((c) =>
+              recommendations[c.id]
+                ? { ...c, outreachReason: recommendations[c.id].reason, outreachRank: recommendations[c.id].rank }
+                : c
+            ),
+            ...newContacts.filter((c) => !existingIds.has(c.id)),
+          ],
+        };
+      });
     } catch (err) {
       setRecommendationsError(err instanceof Error ? err.message : "Failed to generate recommendations");
     } finally {

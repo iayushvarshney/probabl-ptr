@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { USE_MOCK_CLAUDE } from "@/lib/anthropic";
 import { generateEntitySummary } from "@/lib/claude-summary";
 import { getEntityDetail } from "@/lib/entity-detail";
 import { supabase } from "@/lib/supabase";
@@ -18,6 +19,11 @@ export async function POST(
   const detail = await getEntityDetail(id);
   if (!detail) {
     return NextResponse.json({ error: "entity not found" }, { status: 404 });
+  }
+
+  // Offline demo: no Anthropic call — re-show the stored summary untouched.
+  if (USE_MOCK_CLAUDE && detail.claudeSummary) {
+    return NextResponse.json({ ok: true, summary: detail.claudeSummary });
   }
 
   const summary = await generateEntitySummary(detail);

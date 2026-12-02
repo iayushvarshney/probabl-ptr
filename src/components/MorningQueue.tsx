@@ -67,8 +67,10 @@ const logoStatusCache = new Map<string, Exclude<LogoStatus, "loading">>();
  * disappear, and an image that's slow to load just shows the letter until
  * it arrives.
  */
-function CompanyAvatar({ entity }: { entity: QueueEntity }) {
-  const domain = entity.companyDomain;
+function CompanyAvatar({ entity, showLogo }: { entity: QueueEntity; showLogo: boolean }) {
+  // showLogo=false (demo mode): no <img> is ever rendered, so the browser
+  // never requests a favicon — the letter avatar is the final state.
+  const domain = showLogo ? entity.companyDomain : null;
   const [status, setStatus] = useState<LogoStatus>(() =>
     domain ? (logoStatusCache.get(domain) ?? "loading") : "failed"
   );
@@ -127,7 +129,14 @@ function CompanyAvatar({ entity }: { entity: QueueEntity }) {
   );
 }
 
-export function MorningQueue({ entities }: { entities: QueueEntity[] }) {
+export function MorningQueue({
+  entities,
+  showLogos = true,
+}: {
+  entities: QueueEntity[];
+  /** False in demo mode — letter avatars only, no favicon requests. */
+  showLogos?: boolean;
+}) {
   const [stateFilter, setStateFilter] = useState<StateFilter>("ALL");
   // Empty set = no country filter applied (show every country).
   const [countryFilter, setCountryFilter] = useState<Set<string>>(new Set());
@@ -250,7 +259,7 @@ export function MorningQueue({ entities }: { entities: QueueEntity[] }) {
           {filtered.map((entity) => (
             <Link key={entity.id} href={`/entities/${entity.id}`} className="block">
               <Card className="flex-row items-start gap-4 rounded-2xl border border-zinc-200 p-4 shadow-none ring-0 transition-colors hover:border-persian-blue/30 hover:bg-persian-blue/[0.02] sm:items-center">
-                <CompanyAvatar entity={entity} />
+                <CompanyAvatar entity={entity} showLogo={showLogos} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
