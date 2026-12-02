@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -37,77 +37,90 @@ function initialFor(entity: QueueEntity): string {
   return name.charAt(0).toUpperCase();
 }
 
-// Logo providers to try, in order, before giving up to the initial letter.
-// Clearbit looks best when it loads, but it's on common ad-blocker/
-// tracking-protection blocklists (it's flagged as a company-enrichment/
-// tracking domain) — when a browser or extension silently blocks it, the
-// <img>'s error event frequently never fires at all, leaving it stuck
-// showing the browser's native broken-image glyph forever instead of
-// falling back. So onError alone isn't enough: a watchdog timeout in
-// CompanyAvatar below also advances the cascade if a stage hasn't
-// definitively loaded (or errored) within LOGO_STAGE_TIMEOUT_MS.
-const LOGO_STAGE_TIMEOUT_MS = 2000;
+// Company logos come from Google's favicon service. (Clearbit's free logo
+// API has been shut down: logo.clearbit.com no longer resolves.) For a
+// domain Google has no icon for, it returns HTTP 404 with a 16x16
+// placeholder globe instead of an error, so anything smaller than
+// MIN_LOGO_PX counts as "no logo" and we show the letter instead.
+const MIN_LOGO_PX = 32;
 
-function logoUrlFor(stage: "clearbit" | "favicon", domain: string): string {
-  return stage === "clearbit"
-    ? `https://logo.clearbit.com/${domain}`
-    : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+function logoUrlFor(domain: string): string {
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
 }
 
+type LogoStatus = "loading" | "loaded" | "failed";
+
+// Final outcome per domain for this page session. Both "loaded" and
+// "failed" are terminal: once a domain settles, rows that remount (filter
+// changes, router.refresh() after "Refresh queue") start from the settled
+// result instead of re-fetching, so a logo never flickers or oscillates.
+const logoStatusCache = new Map<string, Exclude<LogoStatus, "loading">>();
+
 /**
- * Company logo, fetched client-side by domain — Clearbit first (real brand
- * logos), Google's favicon endpoint second, the initial-letter
- * AvatarFallback last. The fallback renders immediately and unconditionally
- * underneath; the <img> is an absolutely-positioned overlay that paints
- * nothing until it loads, so it never blocks or delays the row — only ever
- * "fills in" on top of the letter, and only ever replaces it once a real
- * image has actually loaded.
+ * Company logo with a stable letter fallback. The initial-letter
+ * AvatarFallback always renders underneath. The <img> sits on top, stays
+ * invisible (opacity-0) until it has actually loaded, and is removed only if
+ * it fails, so a pending or broken image never shows. State only ever moves
+ * loading → loaded or loading → failed, never backwards: once a logo has
+ * loaded, a later error event can't blank it. There's deliberately no
+ * timeout. The previous 2s watchdog was what made loaded or still-lazy logos
+ * disappear, and an image that's slow to load just shows the letter until
+ * it arrives.
  */
 function CompanyAvatar({ entity }: { entity: QueueEntity }) {
   const domain = entity.companyDomain;
-  const [stage, setStage] = useState<"clearbit" | "favicon" | "letter">(
-    domain ? "clearbit" : "letter"
+  const [status, setStatus] = useState<LogoStatus>(() =>
+    domain ? (logoStatusCache.get(domain) ?? "loading") : "failed"
   );
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function clearWatchdog() {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-  }
+  const settle = useCallback(
+    (next: Exclude<LogoStatus, "loading">) => {
+      if (!domain) return;
+      // First outcome wins; later events for this domain are ignored.
+      const settled = logoStatusCache.get(domain) ?? next;
+      logoStatusCache.set(domain, settled);
+      setStatus(settled);
+    },
+    [domain]
+  );
 
-  function advance() {
-    clearWatchdog();
-    setStage((s) => (s === "clearbit" ? "favicon" : "letter"));
-  }
+  const checkImage = useCallback(
+    (img: HTMLImageElement) =>
+      settle(img.naturalWidth >= MIN_LOGO_PX ? "loaded" : "failed"),
+    [settle]
+  );
 
-  useEffect(() => {
-    if (stage === "letter") return;
-    timeoutRef.current = setTimeout(advance, LOGO_STAGE_TIMEOUT_MS);
-    return clearWatchdog;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- advance/clearWatchdog are stable per render and don't need to be deps
-  }, [stage]);
+  // The row is server-rendered, so the image can finish loading before
+  // React hydrates and attaches onLoad. If that happens, the event is
+  // missed. On mount, check whether it already finished.
+  const imgRef = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (img?.complete && img.naturalWidth > 0) checkImage(img);
+    },
+    [checkImage]
+  );
 
   return (
     <Avatar className="h-11 w-11 shrink-0">
       <AvatarFallback className="bg-persian-blue/10 text-base font-semibold text-persian-blue">
         {initialFor(entity)}
       </AvatarFallback>
-      {domain && stage !== "letter" && (
-        // Intentionally a plain <img>, not next/image: it must fetch
-        // client-side, lazily and in parallel, without going through
-        // Next's image optimizer/proxy or any server round-trip. `key`
-        // forces a clean remount when the stage (and so the src) changes,
-        // rather than reusing an <img> element that's already in an
-        // errored/stuck state.
+      {domain && status !== "failed" && (
+        // Plain <img>, not next/image: fetched directly from the browser,
+        // without going through Next's image optimizer.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={stage}
-          src={logoUrlFor(stage, domain)}
+          ref={imgRef}
+          src={logoUrlFor(domain)}
           alt=""
           loading="lazy"
           decoding="async"
-          onLoad={clearWatchdog}
-          onError={advance}
-          className="absolute inset-0 h-full w-full rounded-full bg-white object-cover"
+          onLoad={(e) => checkImage(e.currentTarget)}
+          onError={() => settle("failed")}
+          className={cn(
+            "absolute inset-0 h-full w-full rounded-full bg-white object-contain p-1.5 transition-opacity duration-150",
+            status === "loaded" ? "opacity-100" : "opacity-0"
+          )}
         />
       )}
     </Avatar>
