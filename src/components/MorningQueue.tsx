@@ -32,9 +32,25 @@ function isCustomer(entity: QueueEntity): boolean {
   return entity.isCustomer;
 }
 
-function initialFor(entity: QueueEntity): string {
-  const name = entity.companyName ?? entity.companyDomain ?? entity.contactEmail ?? "?";
-  return name.charAt(0).toUpperCase();
+/**
+ * Up to two initials for the company avatar: first letter of the first two
+ * words of the company name ("Meridian Analytics" → "MA", "Taïga Data" →
+ * "TD"); a single-word name gives one letter. With no name, falls back to
+ * the domain's first label split on hyphens ("helios-robotics.example" →
+ * "HR"), then the contact email's domain.
+ */
+function initialsFor(entity: QueueEntity): string {
+  const domainLabel = (value: string | null) =>
+    value ? value.split("@").pop()!.split(".")[0].replace(/[-_]+/g, " ") : null;
+  const source =
+    entity.companyName ?? domainLabel(entity.companyDomain) ?? domainLabel(entity.contactEmail) ?? "";
+  const words = source.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const initials = words
+    .slice(0, 2)
+    .map((w) => w.charAt(0))
+    .join("")
+    .toLocaleUpperCase();
+  return initials || "?";
 }
 
 // Company logos come from Google's favicon service. (Clearbit's free logo
@@ -57,7 +73,7 @@ type LogoStatus = "loading" | "loaded" | "failed";
 const logoStatusCache = new Map<string, Exclude<LogoStatus, "loading">>();
 
 /**
- * Company logo with a stable letter fallback. The initial-letter
+ * Company logo with a stable initials fallback. The initials
  * AvatarFallback always renders underneath. The <img> sits on top, stays
  * invisible (opacity-0) until it has actually loaded, and is removed only if
  * it fails, so a pending or broken image never shows. State only ever moves
@@ -104,8 +120,8 @@ function CompanyAvatar({ entity, showLogo }: { entity: QueueEntity; showLogo: bo
 
   return (
     <Avatar className="h-11 w-11 shrink-0">
-      <AvatarFallback className="bg-persian-blue/10 text-base font-semibold text-persian-blue">
-        {initialFor(entity)}
+      <AvatarFallback className="bg-persian-blue/10 text-sm font-semibold tracking-tight text-persian-blue">
+        {initialsFor(entity)}
       </AvatarFallback>
       {domain && status !== "failed" && (
         // Plain <img>, not next/image: fetched directly from the browser,
