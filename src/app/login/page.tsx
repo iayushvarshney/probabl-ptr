@@ -37,30 +37,41 @@ export default async function LoginPage({
   const { error, next } = await searchParams;
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 bg-[#040524] px-4">
+    <div className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-6 bg-midnight px-4">
       <Image src="/logo.png" alt="Probabl" width={174} height={42} priority />
       <form
         action={login}
         className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
       >
         <h1 className="mb-1 text-lg font-semibold text-persian-blue">Probabl Sigint</h1>
-        <p className="mb-4 text-sm text-zinc-500">Enter the shared password to continue.</p>
+        <p className="mb-4 text-sm text-zinc-600">Enter the shared password to continue.</p>
 
         {next && <input type="hidden" name="next" value={next} />}
 
+        <label htmlFor="password" className="mb-1 block text-xs font-medium text-zinc-600">
+          Password
+        </label>
         <input
+          id="password"
           type="password"
           name="password"
           autoFocus
-          placeholder="Password"
-          className="mb-3 w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:border-persian-blue focus:outline-none"
+          required
+          autoComplete="current-password"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "password-error" : undefined}
+          className="mb-3 h-11 w-full rounded border border-zinc-300 px-3 text-base transition-colors focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20 aria-[invalid=true]:border-red-500 sm:text-sm"
         />
 
-        {error && <p className="mb-3 text-sm text-red-600">Incorrect password.</p>}
+        {error && (
+          <p id="password-error" role="alert" className="mb-3 text-sm text-red-600">
+            Incorrect password. Please try again.
+          </p>
+        )}
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sea-buckthorn px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-sea-buckthorn px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-sea-buckthorn/90"
         >
           <LogInIcon className="h-4 w-4" />
           Log in

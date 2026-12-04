@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Section } from "@/components/ui";
+import { Field, FieldGroup, Section } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { ChevronDownIcon, PlusIcon, RefreshIcon, SaveIcon, XIcon } from "@/components/icons";
 import { EMPLOYEE_COUNT_RANGE_OPTIONS, type IcpConfig } from "@/lib/icp.config";
 import type { ReoSourceType, ScoringWeights } from "@/lib/scoring.config";
@@ -116,7 +117,7 @@ function NumberField({
           const raw = Number(e.target.value);
           onChange(Number.isNaN(raw) ? 0 : clamp(raw, min, max));
         }}
-        className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+        className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
       />
     </Field>
   );
@@ -142,7 +143,7 @@ function TagListField({
   }
 
   return (
-    <Field label={label}>
+    <FieldGroup label={label}>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {values.map((v) => (
           <span
@@ -153,14 +154,14 @@ function TagListField({
             <button
               type="button"
               onClick={() => onChange(values.filter((x) => x !== v))}
-              className="text-zinc-400 hover:text-zinc-700"
+              className="-my-1 -mr-1.5 flex size-6 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
               aria-label={`Remove ${v}`}
             >
               <XIcon className="h-3 w-3" />
             </button>
           </span>
         ))}
-        {values.length === 0 && <span className="text-xs text-zinc-400">none — no constraint</span>}
+        {values.length === 0 && <span className="text-xs text-zinc-500">none (no constraint)</span>}
       </div>
       <div className="flex gap-2">
         <input
@@ -174,7 +175,8 @@ function TagListField({
             }
           }}
           placeholder={placeholder}
-          className="flex-1 rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+          aria-label={`Add to ${label}`}
+          className="min-w-0 flex-1 rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
         />
         <button
           type="button"
@@ -185,7 +187,7 @@ function TagListField({
           Add
         </button>
       </div>
-    </Field>
+    </FieldGroup>
   );
 }
 
@@ -207,7 +209,7 @@ function NeverTargetField({
   }
 
   return (
-    <Field label='"Never target" list'>
+    <FieldGroup label='"Never target" list'>
       <div className="mb-2 flex flex-col gap-1.5">
         {entries.map((entry, i) => (
           <div key={entry.domain} className="flex items-center gap-2 text-sm">
@@ -219,7 +221,8 @@ function NeverTargetField({
                 next[i] = { ...entry, enabled: e.target.checked };
                 onChange(next);
               }}
-              className="h-4 w-4 rounded border-zinc-300 text-persian-blue focus:ring-persian-blue"
+              aria-label={`Exclude ${entry.domain}`}
+              className="h-4 w-4 rounded border-zinc-300 accent-persian-blue"
             />
             <span className={`flex-1 ${entry.enabled ? "text-zinc-700" : "text-zinc-400 line-through"}`}>
               {entry.domain}
@@ -227,14 +230,15 @@ function NeverTargetField({
             <button
               type="button"
               onClick={() => onChange(entries.filter((_, idx) => idx !== i))}
-              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-red-600"
+              aria-label={`Remove ${entry.domain}`}
+              className="flex h-8 items-center gap-1 rounded-full px-2 text-xs text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-600"
             >
               <XIcon className="h-3 w-3" />
               Remove
             </button>
           </div>
         ))}
-        {entries.length === 0 && <span className="text-xs text-zinc-400">none</span>}
+        {entries.length === 0 && <span className="text-xs text-zinc-500">none</span>}
       </div>
       <div className="flex gap-2">
         <input
@@ -248,7 +252,8 @@ function NeverTargetField({
             }
           }}
           placeholder="domain.com"
-          className="flex-1 rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+          aria-label="Add domain to never-target list"
+          className="min-w-0 flex-1 rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
         />
         <button
           type="button"
@@ -259,7 +264,7 @@ function NeverTargetField({
           Add
         </button>
       </div>
-    </Field>
+    </FieldGroup>
   );
 }
 
@@ -277,16 +282,16 @@ function ReoSourceGroup({
 
   return (
     <details className="group rounded-2xl border border-zinc-200" open={!isInactive}>
-      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl px-3 py-2 transition-colors hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2 text-sm font-medium text-zinc-700">
           {REO_SOURCE_LABELS[source]}
           {isInactive && (
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-normal text-zinc-500">
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-600">
               Not active yet
             </span>
           )}
         </span>
-        <ChevronDownIcon className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-open:rotate-180" />
+        <ChevronDownIcon className="h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-150 group-open:rotate-180" />
       </summary>
       <div className="grid grid-cols-2 gap-3 border-t border-zinc-100 p-3 sm:grid-cols-3">
         {activityTypes.map((activityType) => (
@@ -309,33 +314,65 @@ function SaveResetButtons({
   onReset,
   isSaving,
   saveLabel = "Save",
+  resetDescription,
 }: {
   onSave: () => void;
   onReset: () => void;
   isSaving: boolean;
   saveLabel?: string;
+  /** What "Reset to defaults" will overwrite, shown in the confirmation. */
+  resetDescription: string;
 }) {
+  const [isConfirmingReset, setIsConfirmingReset] = useState(false);
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3 border-t border-zinc-100 pt-4">
       <button
         type="button"
         onClick={onSave}
         disabled={isSaving}
-        className="flex items-center gap-1.5 rounded-full bg-sea-buckthorn px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        aria-busy={isSaving}
+        className="flex h-10 items-center gap-1.5 rounded-full bg-sea-buckthorn px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-sea-buckthorn/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <SaveIcon className="h-4 w-4" />
         {isSaving ? "Saving…" : saveLabel}
       </button>
       <button
         type="button"
-        onClick={onReset}
+        onClick={() => setIsConfirmingReset(true)}
         disabled={isSaving}
-        className="flex items-center gap-1.5 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
+        className="flex h-10 items-center gap-1.5 rounded-full border border-zinc-300 px-4 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <RefreshIcon className="h-4 w-4" />
         Reset to defaults
       </button>
+      <ConfirmDialog
+        open={isConfirmingReset}
+        onCancel={() => setIsConfirmingReset(false)}
+        onConfirm={() => {
+          setIsConfirmingReset(false);
+          onReset();
+        }}
+        title="Reset to defaults?"
+        description={resetDescription}
+        confirmLabel="Reset"
+        tone="danger"
+      />
     </div>
+  );
+}
+
+function StatusMessage({ message, error }: { message: string | null; error: string | null }) {
+  return (
+    <>
+      <p role="status" className="text-sm text-green-700 empty:hidden">
+        {message}
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -513,10 +550,11 @@ export function SettingsView({
         </p>
       </header>
 
-      <div className="flex items-center gap-1 border-b border-zinc-200 pb-3">
+      <div role="group" aria-label="Settings sections" className="flex flex-wrap items-center gap-1 border-b border-zinc-200 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab("weights")}
+          aria-pressed={activeTab === "weights"}
           className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
             activeTab === "weights"
               ? "bg-persian-blue/10 text-persian-blue"
@@ -528,6 +566,7 @@ export function SettingsView({
         <button
           type="button"
           onClick={() => setActiveTab("icp")}
+          aria-pressed={activeTab === "icp"}
           className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
             activeTab === "icp"
               ? "bg-persian-blue/10 text-persian-blue"
@@ -539,6 +578,7 @@ export function SettingsView({
         <button
           type="button"
           onClick={() => setActiveTab("masterPrompt")}
+          aria-pressed={activeTab === "masterPrompt"}
           className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
             activeTab === "masterPrompt"
               ? "bg-persian-blue/10 text-persian-blue"
@@ -554,7 +594,7 @@ export function SettingsView({
         <div className="flex flex-col gap-5">
           <div>
             <h3 className="mb-1 text-sm font-medium text-zinc-700">Reo signal weights</h3>
-            <p className="mb-2 text-xs text-zinc-400">
+            <p className="mb-2 text-xs text-zinc-500">
               Grouped by source — the SAME activity means different things under different
               sources (e.g. a docs Page visit is high-intent, a Website Page visit is generic), so
               weight applies to the exact source + activity pair. Scale of 0–100.
@@ -592,7 +632,7 @@ export function SettingsView({
             <h3 className="mb-1 text-sm font-medium text-zinc-700">
               Other signal type weights (PostHog)
             </h3>
-            <p className="mb-2 text-xs text-zinc-400">
+            <p className="mb-2 text-xs text-zinc-500">
               Flat types used by PostHog signals — and any older Reo signals stored before the
               source/activity taxonomy above existed. Scale of 0–100.
             </p>
@@ -638,7 +678,7 @@ export function SettingsView({
                             next[i] = { ...tier, maxDays: Number(e.target.value) };
                             setWeights((prev) => ({ ...prev, recencyDecayTiers: next }));
                           }}
-                          className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+                          className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
                         />
                       )}
                     </Field>
@@ -702,13 +742,13 @@ export function SettingsView({
             </div>
           </div>
 
-          {scoringMessage && <p className="text-sm text-green-700">{scoringMessage}</p>}
-          {scoringError && <p className="text-sm text-red-600">{scoringError}</p>}
+          <StatusMessage message={scoringMessage} error={scoringError} />
 
           <SaveResetButtons
             onSave={handleSaveScoring}
             onReset={handleResetScoring}
             isSaving={isSavingScoring}
+            resetDescription="Every signal weight, decay tier and multiplier goes back to its default, saved as a new version. All companies in the queue are re-scored immediately."
           />
         </div>
       </Section>
@@ -735,7 +775,7 @@ export function SettingsView({
                             : prev.employeeCountRanges.filter((r) => r !== range),
                         }))
                       }
-                      className="h-4 w-4 rounded border-zinc-300 text-persian-blue focus:ring-persian-blue"
+                      className="h-4 w-4 rounded border-zinc-300 accent-persian-blue"
                     />
                     {range}
                   </label>
@@ -789,7 +829,7 @@ export function SettingsView({
                   }
                   rows={3}
                   placeholder={"competitor1.com\ncompetitor2.com"}
-                  className="w-full rounded border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-persian-blue focus:outline-none"
+                  className="w-full rounded border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
                 />
               </Field>
 
@@ -809,10 +849,14 @@ export function SettingsView({
             />
           </div>
 
-          {icpMessage && <p className="text-sm text-green-700">{icpMessage}</p>}
-          {icpError && <p className="text-sm text-red-600">{icpError}</p>}
+          <StatusMessage message={icpMessage} error={icpError} />
 
-          <SaveResetButtons onSave={handleSaveIcp} onReset={handleResetIcp} isSaving={isSavingIcp} />
+          <SaveResetButtons
+            onSave={handleSaveIcp}
+            onReset={handleResetIcp}
+            isSaving={isSavingIcp}
+            resetDescription="The whole ICP definition (sizes, geographies, industries, exclusions and named accounts) goes back to its default, saved as a new version."
+          />
         </div>
       </Section>
       )}
@@ -825,6 +869,7 @@ export function SettingsView({
             set tone, positioning, and rules.
           </p>
           <textarea
+            aria-label="Master prompt"
             value={masterPrompt}
             onChange={(e) => setMasterPrompt(e.target.value)}
             rows={10}
@@ -832,16 +877,16 @@ export function SettingsView({
               'Write in a warm, concise tone. Reference Probabl’s scikit-learn heritage where ' +
               "relevant. Keep under 120 words. Never be pushy. Sign off as “The Probabl team”."
             }
-            className="w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:border-persian-blue focus:outline-none"
+            className="w-full rounded border border-zinc-300 px-3 py-2 text-sm leading-relaxed focus:border-persian-blue focus:outline-none focus:ring-2 focus:ring-persian-blue/20"
           />
 
-          {masterPromptMessage && <p className="text-sm text-green-700">{masterPromptMessage}</p>}
-          {masterPromptError && <p className="text-sm text-red-600">{masterPromptError}</p>}
+          <StatusMessage message={masterPromptMessage} error={masterPromptError} />
 
           <SaveResetButtons
             onSave={handleSaveMasterPrompt}
             onReset={handleResetMasterPrompt}
             isSaving={isSavingMasterPrompt}
+            resetDescription="Your custom master prompt is replaced with the default, saved as a new version. Future outreach drafts use the default."
           />
         </div>
       </Section>

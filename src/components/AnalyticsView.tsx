@@ -57,11 +57,11 @@ function toDisplayBuckets(chart: AnalyticsChart): { buckets: DisplayBucket[]; hi
 
 function CoverageNote({ chart, noun }: { chart: AnalyticsChart; noun: string }) {
   if (chart.total === 0) {
-    return <p className="mt-1 text-xs text-zinc-400">No {noun} in this range yet.</p>;
+    return <p className="mt-1 text-xs text-zinc-500">No {noun} in this range yet.</p>;
   }
   const pct = Math.round((chart.populated / chart.total) * 100);
   return (
-    <p className="mt-1 text-xs text-zinc-400">
+    <p className="mt-1 text-xs text-zinc-500">
       Based on {chart.populated} of {chart.total} {noun} with this field populated ({pct}%) ·{" "}
       {chart.unknown} unknown
     </p>
@@ -93,32 +93,45 @@ function AnalyticsBarCard({ title, chart, noun }: { title: string; chart: Analyt
       </CardHeader>
       <CardContent className="p-0 pt-3">
         {buckets.length === 0 ? (
-          <div className="flex h-32 items-center justify-center text-sm text-zinc-400">No data yet.</div>
+          <div className="flex h-32 flex-col items-center justify-center gap-1 text-center">
+            <p className="text-sm font-medium text-zinc-600">No data yet</p>
+            <p className="text-xs text-zinc-500">Try a wider date range, or check back as signals arrive.</p>
+          </div>
         ) : (
           <>
-            <ResponsiveContainer width="100%" height={height}>
-              <BarChart data={buckets} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 0 }}>
-                <XAxis type="number" hide />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  width={150}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12, fill: "#52525b" }}
-                  interval={0}
-                />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(30,34,170,0.05)" }} />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={18}>
-                  {buckets.map((bucket, i) => (
-                    <Cell key={i} fill={bucket.isUnknown ? UNKNOWN_COLOR : KNOWN_COLOR} />
-                  ))}
-                  <LabelList dataKey="count" position="right" style={{ fontSize: 12, fill: "#3f3f46", fontWeight: 500 }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {/* Text alternative: the SVG chart is hidden from screen readers, this list isn't. */}
+            <ul className="sr-only">
+              {buckets.map((b) => (
+                <li key={b.label}>
+                  {b.label}: {b.count}
+                </li>
+              ))}
+            </ul>
+            <div aria-hidden="true">
+              <ResponsiveContainer width="100%" height={height}>
+                <BarChart data={buckets} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 0 }}>
+                  <XAxis type="number" hide />
+                  <YAxis
+                    type="category"
+                    dataKey="label"
+                    width={150}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 12, fill: "#52525b" }}
+                    interval={0}
+                  />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(30,34,170,0.05)" }} />
+                  <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={18}>
+                    {buckets.map((bucket, i) => (
+                      <Cell key={i} fill={bucket.isUnknown ? UNKNOWN_COLOR : KNOWN_COLOR} />
+                    ))}
+                    <LabelList dataKey="count" position="right" style={{ fontSize: 12, fill: "#3f3f46", fontWeight: 500 }} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
             {hiddenCount > 0 && (
-              <p className="mt-1.5 text-xs text-zinc-400">
+              <p className="mt-1.5 text-xs text-zinc-500">
                 +{hiddenCount} more categor{hiddenCount === 1 ? "y" : "ies"} grouped into &ldquo;Other&rdquo;
               </p>
             )}
@@ -136,14 +149,15 @@ export function AnalyticsView({ data }: { data: Record<AnalyticsRange, Analytics
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div role="group" aria-label="Date range" className="flex flex-wrap items-center gap-1.5">
         {ranges.map((r) => (
           <button
             key={r}
             type="button"
             onClick={() => setRange(r)}
+            aria-pressed={range === r}
             className={cn(
-              "rounded-full px-3.5 py-2 text-xs font-medium transition-colors",
+              "rounded-full px-3.5 py-2 text-xs font-medium transition-colors duration-150",
               range === r ? "bg-persian-blue text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
             )}
           >

@@ -12,6 +12,7 @@
   /* Probabl brand */
   --color-persian-blue: #1e22aa;
   --color-sea-buckthorn: #f68d2e;
+  --color-midnight: #040524; /* login backdrop */
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -133,5 +134,40 @@ body {
   }
   html {
     @apply font-sans;
+  }
+
+  /* Removes the 300ms tap delay on touch devices without disabling zoom. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  /* Visible keyboard focus everywhere. A component that sets its own
+     `outline-none` + ring utility still wins (utilities beat base). */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-persian-blue);
+    outline-offset: 2px;
+  }
+
+  /* Clickable things look clickable. */
+  :where(button:not(:disabled), summary, [role="button"], select, label:has(input)) {
+    cursor: pointer;
+  }
+}
+
+/* Respect the OS "reduce motion" setting across the app, spinners included. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

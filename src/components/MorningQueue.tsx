@@ -191,6 +191,14 @@ export function MorningQueue({
     return { byState, noCompany, customer };
   }, [entities]);
 
+  const hasActiveFilters = stateFilter !== "ALL" || countryFilter.size > 0 || search.trim() !== "";
+
+  function clearFilters() {
+    setStateFilter("ALL");
+    setCountryFilter(new Set());
+    setSearch("");
+  }
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return entities.filter((e) => {
@@ -215,7 +223,11 @@ export function MorningQueue({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="Filter by relationship state"
+          className="flex flex-wrap items-center gap-1.5"
+        >
           <FilterButton active={stateFilter === "ALL"} onClick={() => setStateFilter("ALL")}>
             All ({entities.length})
           </FilterButton>
@@ -243,7 +255,7 @@ export function MorningQueue({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           {countries.length > 0 && (
             <CountryFilter
               countries={countries}
@@ -252,9 +264,11 @@ export function MorningQueue({
             />
           )}
 
-          <div className="relative w-56">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <Input
+              type="search"
+              aria-label="Search companies by name, domain or email"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search companies…"
@@ -264,75 +278,103 @@ export function MorningQueue({
         </div>
       </div>
 
+      {/* Announces the result count as filters change. */}
+      <p className="sr-only" aria-live="polite">
+        {filtered.length} of {entities.length} companies shown
+      </p>
+
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 p-12 text-center text-sm text-zinc-500">
-          {entities.length === 0
-            ? "No signals yet — the queue will fill up as they come in."
-            : "Nothing matches these filters."}
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-zinc-300 p-12 text-center">
+          <p className="text-sm font-medium text-zinc-700">
+            {entities.length === 0 ? "No signals yet" : "No companies match these filters"}
+          </p>
+          <p className="text-sm text-zinc-500">
+            {entities.length === 0
+              ? "The queue fills up as PostHog and Reo signals come in."
+              : "Try another relationship state, country or search term."}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-full bg-zinc-100 px-3.5 py-2 text-sm font-medium text-zinc-700 transition-colors duration-150 hover:bg-zinc-200"
+            >
+              Clear all filters
+            </button>
+          )}
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <ol aria-label="Prioritized companies" className="flex flex-col gap-3">
           {filtered.map((entity) => (
-            <Link key={entity.id} href={`/entities/${entity.id}`} className="block">
-              <Card className="flex-row items-start gap-4 rounded-2xl border border-zinc-200 p-4 shadow-none ring-0 transition-colors hover:border-persian-blue/30 hover:bg-persian-blue/[0.02] sm:items-center">
-                <CompanyAvatar entity={entity} showLogo={showLogos} />
+            <li key={entity.id}>
+              <Link
+                href={`/entities/${entity.id}`}
+                className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-persian-blue focus-visible:ring-offset-2"
+              >
+                <Card className="flex-row items-start gap-4 rounded-2xl border border-zinc-200 p-4 shadow-none ring-0 transition-colors duration-150 group-hover:border-persian-blue/30 group-hover:bg-persian-blue/[0.02] sm:items-center">
+                  <CompanyAvatar entity={entity} showLogo={showLogos} />
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-zinc-900">
-                      {entity.companyName ??
-                        entity.companyDomain ??
-                        entity.contactEmail ??
-                        "No company"}
-                    </span>
-                    {entity.companyDomain && entity.companyName && (
-                      <span className="text-xs text-zinc-400">{entity.companyDomain}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-zinc-900">
+                        {entity.companyName ??
+                          entity.companyDomain ??
+                          entity.contactEmail ??
+                          "No company"}
+                      </span>
+                      {entity.companyDomain && entity.companyName && (
+                        <span className="text-xs text-zinc-500">{entity.companyDomain}</span>
+                      )}
+                      {hasNoCompany(entity) ? (
+                        <Badge className={cn("rounded-full font-medium", NO_COMPANY_BADGE_CLASSES)}>
+                          no company
+                        </Badge>
+                      ) : (
+                        <Badge
+                          className={cn(
+                            "rounded-full font-medium",
+                            RELATIONSHIP_STATE_BADGE_CLASSES[entity.relationshipState]
+                          )}
+                        >
+                          {RELATIONSHIP_STATE_LABELS[entity.relationshipState]}
+                        </Badge>
+                      )}
+                      {isCustomer(entity) && (
+                        <Badge className={cn("rounded-full font-medium", CUSTOMER_BADGE_CLASSES)}>
+                          Customer
+                        </Badge>
+                      )}
+                      {entity.isTargetAccount && <Flag label="Target" />}
+                      {entity.hasOpenOpp && <Flag label="Open opp" />}
+                      {entity.matchesIcp && <Flag label="ICP" />}
+                    </div>
+                    {entity.topReason && (
+                      <p className="mt-1 truncate text-sm text-zinc-600" title={entity.topReason}>
+                        {entity.topReason}
+                      </p>
                     )}
-                    {hasNoCompany(entity) ? (
-                      <Badge className={cn("rounded-full font-medium", NO_COMPANY_BADGE_CLASSES)}>
-                        no company
-                      </Badge>
-                    ) : (
-                      <Badge
-                        className={cn(
-                          "rounded-full font-medium",
-                          RELATIONSHIP_STATE_BADGE_CLASSES[entity.relationshipState]
-                        )}
-                      >
-                        {RELATIONSHIP_STATE_LABELS[entity.relationshipState]}
-                      </Badge>
+                    {entity.originChannels.length > 0 && (
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        via {entity.originChannels.join(", ")}
+                      </p>
                     )}
-                    {isCustomer(entity) && (
-                      <Badge className={cn("rounded-full font-medium", CUSTOMER_BADGE_CLASSES)}>
-                        Customer
-                      </Badge>
-                    )}
-                    {entity.isTargetAccount && <Flag label="Target" />}
-                    {entity.hasOpenOpp && <Flag label="Open opp" />}
-                    {entity.matchesIcp && <Flag label="ICP" />}
                   </div>
-                  {entity.topReason && (
-                    <p className="mt-1 truncate text-sm text-zinc-500">{entity.topReason}</p>
-                  )}
-                  {entity.originChannels.length > 0 && (
-                    <p className="mt-0.5 text-xs text-zinc-400">
-                      via {entity.originChannels.join(", ")}
-                    </p>
-                  )}
-                </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <Badge className="rounded-full bg-persian-blue/10 px-2.5 py-1 font-mono text-sm font-semibold text-persian-blue">
-                    {entity.compositeScore.toFixed(1)}
-                  </Badge>
-                  <span className="text-xs text-zinc-400">
-                    {formatRelativeTime(entity.lastSignalAt)}
-                  </span>
-                </div>
-              </Card>
-            </Link>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <Badge className="h-auto rounded-full bg-persian-blue/10 px-2.5 py-1 text-sm font-semibold tabular-nums text-persian-blue">
+                      <span className="sr-only">Score </span>
+                      {entity.compositeScore.toFixed(1)}
+                    </Badge>
+                    <span className="text-xs text-zinc-500">
+                      <span className="sr-only">Last signal </span>
+                      {formatRelativeTime(entity.lastSignalAt)}
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
     </div>
   );
@@ -367,8 +409,9 @@ function CountryFilter({
   return (
     <Popover>
       <PopoverTrigger
+        aria-label={`Country filter: ${label}`}
         className={cn(
-          "flex h-9 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-600 outline-none hover:bg-zinc-50 focus-visible:border-persian-blue focus-visible:ring-2 focus-visible:ring-persian-blue/20",
+          "flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 text-xs font-medium text-zinc-600 outline-none transition-colors duration-150 hover:bg-zinc-50 focus-visible:border-persian-blue focus-visible:ring-2 focus-visible:ring-persian-blue/20",
           selected.size > 0 && "border-persian-blue/30 bg-persian-blue/5 text-persian-blue"
         )}
       >
@@ -377,12 +420,12 @@ function CountryFilter({
       </PopoverTrigger>
       <PopoverContent className="min-w-48">
         <div className="flex items-center justify-between px-1.5 py-1">
-          <span className="text-xs font-medium text-zinc-400">Country</span>
+          <span className="text-xs font-medium text-zinc-500">Country</span>
           {selected.size > 0 && (
             <button
               type="button"
               onClick={() => onChange(new Set())}
-              className="text-xs font-medium text-persian-blue hover:underline"
+              className="rounded-full px-2 py-1 text-xs font-medium text-persian-blue hover:bg-persian-blue/10"
             >
               Clear
             </button>
@@ -392,7 +435,7 @@ function CountryFilter({
           {countries.map((country) => (
             <label
               key={country}
-              className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
             >
               <Checkbox
                 checked={selected.has(country)}
@@ -420,8 +463,9 @@ function FilterButton({
     <Button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "h-auto rounded-full px-3.5 py-2 text-xs font-medium",
+        "h-auto rounded-full px-3.5 py-2 text-xs font-medium tabular-nums",
         active
           ? "bg-persian-blue text-white hover:bg-persian-blue/90"
           : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200"

@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/lib/auth-actions";
 import { BarChartIcon, PowerIcon, QueueIcon, SettingsIcon } from "@/components/icons";
+import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Morning Queue", icon: QueueIcon },
-  { href: "/analytics", label: "Analytics", icon: BarChartIcon },
-  { href: "/settings", label: "Settings", icon: SettingsIcon },
+  // An entity detail page lives under the queue, so the queue stays highlighted there.
+  { href: "/", label: "Morning Queue", icon: QueueIcon, match: (p: string) => p === "/" || p.startsWith("/entities") },
+  { href: "/analytics", label: "Analytics", icon: BarChartIcon, match: (p: string) => p.startsWith("/analytics") },
+  { href: "/settings", label: "Settings", icon: SettingsIcon, match: (p: string) => p.startsWith("/settings") },
 ];
 
 export function NavBar() {
@@ -18,35 +20,42 @@ export function NavBar() {
   if (pathname === "/login") return null;
 
   return (
-    <nav className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-      <Link href="/" className="flex items-center gap-2">
+    <nav
+      aria-label="Main"
+      className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-2.5 sm:px-6"
+    >
+      <Link href="/" aria-label="Probabl Sigint home" className="flex shrink-0 items-center gap-2 rounded-full">
         <Image src="/logo-mark.png" alt="" width={28} height={28} className="h-7 w-7" priority />
-        <span className="text-sm font-semibold text-persian-blue">Probabl Sigint</span>
+        <span className="hidden text-sm font-semibold text-persian-blue sm:inline">Probabl Sigint</span>
       </Link>
-      <div className="flex items-center gap-1.5">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const isActive = pathname === href;
+      <div className="flex items-center gap-1">
+        {NAV_ITEMS.map(({ href, label, icon: Icon, match }) => {
+          const isActive = match(pathname);
           return (
             <Link
               key={href}
               href={href}
-              className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-colors ${
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "flex h-9 items-center gap-1.5 rounded-full px-3 text-sm transition-colors duration-150 sm:px-3.5",
                 isActive
                   ? "bg-persian-blue/10 font-medium text-persian-blue"
-                  : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"
-              }`}
+                  : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+              )}
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {/* Icon-only below sm, but the name stays available to screen readers. */}
+              <span className="sr-only md:not-sr-only">{label}</span>
             </Link>
           );
         })}
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-zinc-200" />
         <form action={logout}>
           <button
             type="submit"
             title="Log out"
             aria-label="Log out"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-red-50 hover:text-red-600"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
           >
             <PowerIcon className="h-4 w-4" />
           </button>

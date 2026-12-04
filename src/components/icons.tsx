@@ -13,6 +13,10 @@ function Icon({ children, ...props }: IconProps & { children: React.ReactNode })
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
+      // Decorative by default: every icon sits next to a text label or inside
+      // a control that carries its own aria-label.
+      aria-hidden="true"
+      focusable="false"
       {...props}
     >
       {children}
@@ -158,6 +162,23 @@ export function BarChartIcon(props: IconProps) {
       <line x1="18" y1="20" x2="18" y2="10" />
       <line x1="12" y1="20" x2="12" y2="4" />
       <line x1="6" y1="20" x2="6" y2="14" />
+    </Icon>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12 19 5 12 12 5" />
+    </Icon>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <polyline points="9 18 15 12 9 6" />
     </Icon>
   );
 }

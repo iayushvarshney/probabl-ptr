@@ -3,8 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Field, Section } from "@/components/ui";
-import { CheckIcon, PlusCircleIcon, RefreshIcon, SparkleIcon, TrashIcon, XIcon } from "@/components/icons";
+import { Field, INPUT_CLASSES, Section } from "@/components/ui";
+import { ConfirmDialog, Modal } from "@/components/ui/dialog";
+import {
+  ArrowLeftIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  PlusCircleIcon,
+  RefreshIcon,
+  SparkleIcon,
+  TrashIcon,
+} from "@/components/icons";
+import { cn } from "@/lib/utils";
 import { formatRelativeTime, formatSignalLabel } from "@/lib/format";
 import type { EntityDetail, EntityDetailContact } from "@/lib/entity-detail";
 import type { HubSpotOwner, HubSpotTaskPriority, HubSpotTaskType } from "@/lib/hubspot";
@@ -54,6 +64,43 @@ function sortByOutreachRank(contacts: EntityDetailContact[]): EntityDetailContac
   });
 }
 
+/** AI-generation action (Regenerate, Suggest…): Persian Blue tint pill, spinner while busy. */
+function AiActionButton({
+  onClick,
+  busy,
+  busyLabel,
+  label,
+  icon = "refresh",
+}: {
+  onClick: () => void;
+  busy: boolean;
+  busyLabel: string;
+  label: string;
+  icon?: "refresh" | "sparkle";
+}) {
+  const Icon = icon === "sparkle" ? SparkleIcon : RefreshIcon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-busy={busy}
+      className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-persian-blue/10 px-3 text-xs font-medium text-persian-blue transition-colors duration-150 hover:bg-persian-blue/15 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <Icon className={cn("h-3.5 w-3.5", busy && icon === "refresh" && "animate-spin")} />
+      {busy ? busyLabel : label}
+    </button>
+  );
+}
+
+function ErrorText({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p role="alert" className={cn("text-sm text-red-600", className)}>
+      {children}
+    </p>
+  );
+}
+
 // Only the 3 most recent signals render inline on load — the rest are one
 // click away via "View all", rather than every signal's row (and, once
 // opened, its raw payload) being part of the initial page render.
@@ -70,21 +117,24 @@ function SignalRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm hover:bg-zinc-50"
+      className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-zinc-50"
     >
-      <span className="flex items-center gap-2">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-medium text-zinc-800">
           {formatSignalLabel(signal.signalType, signal.sourceType, signal.activityType)}
         </span>
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-500">
+        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-600">
           {signal.originChannel}
         </span>
-        <span className="text-[11px] uppercase text-zinc-400">{signal.source}</span>
-        {signal.campaign && <span className="text-xs text-zinc-400">· {signal.campaign}</span>}
-        {signal.signalSummary && <SparkleIcon className="h-3.5 w-3.5 text-persian-blue/50" />}
+        <span className="text-xs uppercase text-zinc-500">{signal.source}</span>
+        {signal.campaign && <span className="text-xs text-zinc-500">· {signal.campaign}</span>}
+        {signal.signalSummary && (
+          <SparkleIcon className="h-3.5 w-3.5 text-persian-blue/60" aria-label="Has AI summary" role="img" aria-hidden={false} />
+        )}
       </span>
-      <span className="shrink-0 text-xs text-zinc-400">
+      <span className="flex shrink-0 items-center gap-1 text-xs text-zinc-500">
         {formatRelativeTime(signal.occurredAt)}
+        <ChevronRightIcon className="h-3.5 w-3.5 text-zinc-400" />
       </span>
     </button>
   );
@@ -353,14 +403,29 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
     }
   }
 
+  // Why "Create Task" is disabled, shown under the button rather than leaving it silently inert.
+  const pushBlockedReason = isDrafting
+    ? "Waiting for the draft to finish."
+    : !taskTitle.trim()
+      ? "Add a task title to continue."
+      : !ownerId
+        ? ownersLoading
+          ? "Loading HubSpot owners…"
+          : "Choose who the task is assigned to."
+        : null;
+
   const sortedContacts = sortByOutreachRank(detail.contacts);
   const hasAnyRecommendation = detail.contacts.some((c) => c.outreachReason != null);
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/" className="text-sm text-persian-blue hover:underline">
-          ← Morning Queue
+        <Link
+          href="/"
+          className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-persian-blue transition-colors duration-150 hover:bg-persian-blue/10"
+        >
+          <ArrowLeftIcon className="h-4 w-4" />
+          Morning Queue
         </Link>
       </div>
 
@@ -368,7 +433,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
         <div>
           <h1 className="text-xl font-semibold text-zinc-900">{companyTitle}</h1>
           {detail.company.domain && detail.company.name && (
-            <p className="text-sm text-zinc-400">{detail.company.domain}</p>
+            <p className="text-sm text-zinc-500">{detail.company.domain}</p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span
@@ -392,10 +457,11 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
           </div>
         </div>
         <div className="text-right">
-          <div className="font-mono text-2xl font-semibold text-zinc-900">
+          <div className="text-xs font-medium text-zinc-500">Score</div>
+          <div className="text-2xl font-semibold tabular-nums text-zinc-900">
             {detail.compositeScore.toFixed(1)}
           </div>
-          <div className="text-xs text-zinc-400">
+          <div className="text-xs text-zinc-500">
             last signal {formatRelativeTime(detail.lastSignalAt)}
           </div>
         </div>
@@ -417,35 +483,37 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                   type="button"
                   onClick={handleRegenerateBlurb}
                   disabled={isRegeneratingBlurb}
-                  title="Regenerate"
-                  className="shrink-0 text-zinc-300 hover:text-persian-blue disabled:opacity-50"
+                  aria-busy={isRegeneratingBlurb}
+                  title="Regenerate company blurb"
+                  aria-label="Regenerate company blurb"
+                  className="-mt-1.5 -mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-persian-blue transition-colors duration-150 hover:bg-persian-blue/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <RefreshIcon className="h-3.5 w-3.5" />
+                  <RefreshIcon className={cn("h-3.5 w-3.5", isRegeneratingBlurb && "animate-spin")} />
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleRegenerateBlurb}
-                disabled={isRegeneratingBlurb}
-                className="flex items-center gap-1 self-start text-xs font-medium text-persian-blue hover:underline disabled:opacity-50"
-              >
-                <RefreshIcon className="h-3 w-3" />
-                {isRegeneratingBlurb ? "Generating…" : "Generate company blurb"}
-              </button>
+              <div className="self-start">
+                <AiActionButton
+                  onClick={handleRegenerateBlurb}
+                  busy={isRegeneratingBlurb}
+                  busyLabel="Generating…"
+                  label="Generate company blurb"
+                  icon="sparkle"
+                />
+              </div>
             )}
-            {regenerateBlurbError && <p className="text-xs text-red-600">{regenerateBlurbError}</p>}
+            {regenerateBlurbError && <ErrorText>{regenerateBlurbError}</ErrorText>}
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-              <dt className="text-zinc-400">Company</dt>
+              <dt className="text-zinc-500">Company</dt>
               <dd className="text-zinc-700">
                 {detail.company.hubspotCompanyId ? (
                   <span>{detail.company.name ?? detail.company.domain}</span>
                 ) : (
-                  <span className="text-zinc-400">not in HubSpot</span>
+                  <span className="text-zinc-500">not in HubSpot</span>
                 )}
               </dd>
 
-              <dt className="text-zinc-400">Website</dt>
+              <dt className="text-zinc-500">Website</dt>
               <dd className="text-zinc-700">
                 {detail.company.website ? (
                   <a
@@ -457,52 +525,52 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                     {detail.company.domain ?? detail.company.website}
                   </a>
                 ) : (
-                  <span className="text-zinc-400">unknown</span>
+                  <span className="text-zinc-500">unknown</span>
                 )}
               </dd>
 
-              <dt className="text-zinc-400">Industry</dt>
+              <dt className="text-zinc-500">Industry</dt>
               <dd className="text-zinc-700">
-                {detail.company.industry ?? <span className="text-zinc-400">unknown</span>}
+                {detail.company.industry ?? <span className="text-zinc-500">unknown</span>}
               </dd>
 
-              <dt className="text-zinc-400">Lifecycle stage</dt>
+              <dt className="text-zinc-500">Lifecycle stage</dt>
               <dd className="text-zinc-700">
                 {detail.company.lifecycleStage ?? (
-                  <span className="text-zinc-400">not in HubSpot</span>
+                  <span className="text-zinc-500">not in HubSpot</span>
                 )}
               </dd>
 
               {detail.company.dealStage && (
                 <>
-                  <dt className="text-zinc-400">Deal stage</dt>
+                  <dt className="text-zinc-500">Deal stage</dt>
                   <dd className="text-zinc-700">{detail.company.dealStage}</dd>
                 </>
               )}
 
-              <dt className="text-zinc-400">Last activity</dt>
+              <dt className="text-zinc-500">Last activity</dt>
               <dd className="text-zinc-700">
                 {detail.company.lastActivityDate ? (
                   formatRelativeTime(detail.company.lastActivityDate)
                 ) : (
-                  <span className="text-zinc-400">unknown</span>
+                  <span className="text-zinc-500">unknown</span>
                 )}
               </dd>
 
-              <dt className="text-zinc-400">Contacts</dt>
+              <dt className="text-zinc-500">Contacts</dt>
               <dd className="text-zinc-700">
                 {detail.contacts.length === 0 ? (
-                  <span className="text-zinc-400">none yet</span>
+                  <span className="text-zinc-500">none yet</span>
                 ) : (
                   <ul className="flex flex-col gap-1">
                     {detail.contacts.map((c) => (
                       <li key={c.id} className="flex items-center gap-2">
                         <span>{contactLabel(c)}</span>
                         {!c.hubspotContactId && (
-                          <span className="text-xs text-zinc-400">not in HubSpot</span>
+                          <span className="text-xs text-zinc-500">not in HubSpot</span>
                         )}
                         {c.id === detail.primaryContactId && (
-                          <span className="rounded bg-persian-blue/5 px-1.5 py-0.5 text-[11px] font-medium text-persian-blue">
+                          <span className="rounded bg-persian-blue/5 px-1.5 py-0.5 text-xs font-medium text-persian-blue">
                             primary
                           </span>
                         )}
@@ -518,23 +586,22 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
         <Section
           title="Claude summary"
           actions={
-            <button
-              type="button"
+            <AiActionButton
               onClick={handleRegenerateSummary}
-              disabled={isRegeneratingSummary}
-              className="flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-persian-blue disabled:opacity-50"
-            >
-              <RefreshIcon className="h-3 w-3" />
-              {isRegeneratingSummary ? "Regenerating…" : "Regenerate"}
-            </button>
+              busy={isRegeneratingSummary}
+              busyLabel="Regenerating…"
+              label="Regenerate"
+            />
           }
         >
           {detail.claudeSummary ? (
-            <p className="text-sm text-zinc-700">{detail.claudeSummary}</p>
+            <p className={cn("text-sm leading-relaxed text-zinc-700", isRegeneratingSummary && "opacity-50")} aria-busy={isRegeneratingSummary}>
+              {detail.claudeSummary}
+            </p>
           ) : (
-            <p className="text-sm text-zinc-400">No summary yet.</p>
+            <p className="text-sm text-zinc-500">No summary yet. Use Regenerate to create one.</p>
           )}
-          {regenerateSummaryError && <p className="mt-2 text-xs text-red-600">{regenerateSummaryError}</p>}
+          {regenerateSummaryError && <ErrorText className="mt-2">{regenerateSummaryError}</ErrorText>}
         </Section>
       </div>
 
@@ -548,7 +615,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
           <button
             type="button"
             onClick={() => setIsViewingAllSignals(true)}
-            className="mt-2 w-full rounded-lg border border-zinc-200 py-2 text-center text-sm font-medium text-persian-blue hover:bg-persian-blue/5"
+            className="mt-2 h-10 w-full rounded-full border border-zinc-200 text-center text-sm font-medium text-persian-blue transition-colors duration-150 hover:bg-persian-blue/5"
           >
             View all {detail.signals.length} signals
           </button>
@@ -560,35 +627,29 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
           title="Who to reach out to"
           actions={
             hasAnyRecommendation && (
-              <button
-                type="button"
+              <AiActionButton
                 onClick={handleGenerateContactRecommendations}
-                disabled={isLoadingRecommendations}
-                className="flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-persian-blue disabled:opacity-50"
-              >
-                <RefreshIcon className="h-3 w-3" />
-                {isLoadingRecommendations ? "Regenerating…" : "Regenerate"}
-              </button>
+                busy={isLoadingRecommendations}
+                busyLabel="Regenerating…"
+                label="Regenerate"
+              />
             )
           }
         >
           {sortedContacts.length === 0 ? (
-            <p className="text-sm text-zinc-400">No known contacts yet.</p>
+            <p className="text-sm text-zinc-500">No known contacts yet.</p>
           ) : !hasAnyRecommendation ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-zinc-400">
-                No suggestions yet — generating calls Claude, so it only runs when you ask.
+              <p className="text-sm text-zinc-500">
+                No suggestions yet. Generating calls Claude, so it only runs when you ask.
               </p>
-              <button
-                type="button"
+              <AiActionButton
                 onClick={handleGenerateContactRecommendations}
-                disabled={isLoadingRecommendations}
-                className="flex items-center gap-1.5 rounded-full bg-persian-blue/10 px-3.5 py-1.5 text-sm font-medium text-persian-blue hover:bg-persian-blue/15 disabled:opacity-50"
-              >
-                <SparkleIcon className="h-3.5 w-3.5" />
-                {isLoadingRecommendations ? "Thinking…" : "Suggest who to contact"}
-              </button>
-              {recommendationsError && <p className="text-sm text-red-600">{recommendationsError}</p>}
+                busy={isLoadingRecommendations}
+                busyLabel="Thinking…"
+                label="Suggest who to contact"
+                icon="sparkle"
+              />
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-zinc-100">
@@ -599,23 +660,25 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                     key={contact.id}
                     type="button"
                     onClick={() => openContactModal(contact)}
-                    className="flex w-full flex-col items-start gap-1 py-3 text-left hover:bg-zinc-50"
+                    aria-label={`${contactLabel(contact)}: ${pushed ? "view task" : "create HubSpot task"}`}
+                    className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 py-3 text-left transition-colors duration-150 hover:bg-zinc-50"
                   >
+                    <span className="flex min-w-0 flex-col items-start gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium text-zinc-800">
                         {contactLabel(contact)}
                       </span>
                       {contact.hubspotContactId ? (
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-500">
+                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-600">
                           in HubSpot
                         </span>
                       ) : (
-                        <span className="rounded bg-persian-blue/5 px-1.5 py-0.5 text-[11px] font-medium text-persian-blue">
+                        <span className="rounded bg-persian-blue/5 px-1.5 py-0.5 text-xs font-medium text-persian-blue">
                           net-new
                         </span>
                       )}
                       {pushed && (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
                           <CheckIcon className="h-3 w-3" />
                           Task created
                         </span>
@@ -624,12 +687,17 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                     {contact.outreachReason ? (
                       <p className="text-sm text-zinc-600">{contact.outreachReason}</p>
                     ) : (
-                      <p className="text-xs text-zinc-400">No recommendation yet.</p>
+                      <p className="text-xs text-zinc-500">No recommendation yet.</p>
                     )}
+                    </span>
+                    <ChevronRightIcon className="h-4 w-4 shrink-0 text-zinc-400" />
                   </button>
                 );
               })}
             </div>
+          )}
+          {recommendationsError && hasAnyRecommendation && (
+            <ErrorText className="mt-2">{recommendationsError}</ErrorText>
           )}
         </Section>
       )}
@@ -667,7 +735,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
 
       {detail.status === "dismissed" && (
         <Section title="Dismissed">
-          <p className="text-sm text-zinc-400">This entity has been dismissed from the queue.</p>
+          <p className="text-sm text-zinc-500">This entity has been dismissed from the queue.</p>
         </Section>
       )}
 
@@ -676,7 +744,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
           <button
             type="button"
             onClick={() => setIsConfirmingDelete(true)}
-            className="flex items-center gap-1.5 rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+            className="flex items-center gap-1.5 rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-600 transition-colors duration-150 hover:bg-red-50"
           >
             <TrashIcon className="h-4 w-4" />
             Delete from Queue
@@ -684,152 +752,103 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
         </div>
       )}
 
-      {isConfirmingDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
-            <h2 className="mb-2 text-base font-semibold text-zinc-900">Delete from Queue</h2>
-            <p className="mb-5 text-sm text-zinc-600">
-              Are you sure you want to delete the company from the Queue?
-            </p>
-            {deleteError && <p className="mb-3 text-sm text-red-600">{deleteError}</p>}
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsConfirmingDelete(false)}
-                disabled={isDeleting}
-                className="flex items-center gap-1.5 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
-              >
-                <XIcon className="h-4 w-4" />
-                No
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteConfirmed}
-                disabled={isDeleting}
-                className="flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                <CheckIcon className="h-4 w-4" />
-                {isDeleting ? "Deleting…" : "Yes"}
-              </button>
-            </div>
-          </div>
+      <ConfirmDialog
+        open={isConfirmingDelete}
+        onCancel={() => {
+          setIsConfirmingDelete(false);
+          setDeleteError(null);
+        }}
+        onConfirm={handleDeleteConfirmed}
+        title="Delete from queue?"
+        description={
+          <>
+            <span className="font-medium text-zinc-900">{companyTitle}</span> and its signals will be
+            removed from the Morning Queue. Nothing is changed in HubSpot.
+          </>
+        }
+        confirmLabel="Delete"
+        pendingLabel="Deleting…"
+        pending={isDeleting}
+        error={deleteError}
+        confirmIcon={<TrashIcon className="h-4 w-4" />}
+      />
+
+      <Modal
+        open={isViewingAllSignals}
+        onClose={() => setIsViewingAllSignals(false)}
+        title={`All signals (${detail.signals.length})`}
+      >
+        <div className="flex flex-col divide-y divide-zinc-100">
+          {detail.signals.map((signal) => (
+            <SignalRow key={signal.id} signal={signal} onClick={() => openSignalModal(signal)} />
+          ))}
         </div>
-      )}
+      </Modal>
 
-      {isViewingAllSignals && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8"
-          onClick={() => setIsViewingAllSignals(false)}
-        >
-          <div
-            className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-2xl bg-white p-6 shadow-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-zinc-900">
-                All signals ({detail.signals.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsViewingAllSignals(false)}
-                className="text-zinc-400 hover:text-zinc-600"
-              >
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              <div className="flex flex-col divide-y divide-zinc-100">
-                {detail.signals.map((signal) => (
-                  <SignalRow key={signal.id} signal={signal} onClick={() => openSignalModal(signal)} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeSignal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-          onClick={() => setActiveSignalId(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-zinc-900">
-                  {formatSignalLabel(activeSignal.signalType, activeSignal.sourceType, activeSignal.activityType)}
-                </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  {activeSignal.originChannel} · {activeSignal.source.toUpperCase()}
-                  {activeSignal.campaign && ` · ${activeSignal.campaign}`} ·{" "}
-                  {formatRelativeTime(activeSignal.occurredAt)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSignalId(null)}
-                className="text-zinc-400 hover:text-zinc-600"
-              >
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mb-4 flex items-start gap-2 rounded-xl bg-zinc-50 p-3">
+      <Modal
+        open={activeSignal !== null}
+        onClose={() => setActiveSignalId(null)}
+        title={
+          activeSignal
+            ? formatSignalLabel(activeSignal.signalType, activeSignal.sourceType, activeSignal.activityType)
+            : ""
+        }
+        description={
+          activeSignal && (
+            <>
+              {activeSignal.originChannel} · {activeSignal.source.toUpperCase()}
+              {activeSignal.campaign && ` · ${activeSignal.campaign}`} ·{" "}
+              {formatRelativeTime(activeSignal.occurredAt)}
+            </>
+          )
+        }
+      >
+        {activeSignal && (
+          <>
+            <div className="mb-4 flex items-start gap-2 rounded-xl bg-zinc-50 p-3" aria-live="polite">
               <SparkleIcon className="mt-0.5 h-4 w-4 shrink-0 text-persian-blue" />
               {loadingSignalId === activeSignal.id ? (
-                <p className="text-sm text-zinc-400">Summarizing…</p>
+                <div className="flex w-full flex-col gap-2 py-0.5" aria-label="Summarizing signal">
+                  <span className="h-3 w-full animate-pulse rounded bg-zinc-200" />
+                  <span className="h-3 w-2/3 animate-pulse rounded bg-zinc-200" />
+                </div>
               ) : activeSignal.signalSummary ? (
                 <p className="text-sm text-zinc-700">{activeSignal.signalSummary}</p>
               ) : signalSummaryError ? (
-                <p className="text-sm text-red-600">{signalSummaryError}</p>
+                <p role="alert" className="text-sm text-red-600">{signalSummaryError}</p>
               ) : (
-                <p className="text-sm text-zinc-400">No summary yet.</p>
+                <p className="text-sm text-zinc-500">No summary yet.</p>
               )}
             </div>
 
             <details className="group">
-              <summary className="cursor-pointer list-none text-xs text-zinc-400 hover:text-zinc-600">
+              <summary className="flex w-fit list-none items-center gap-1 rounded-full py-1 pr-2 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-800 [&::-webkit-details-marker]:hidden">
+                <ChevronRightIcon className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90" />
                 Raw payload
               </summary>
-              <pre className="mt-2 max-h-64 overflow-auto rounded bg-zinc-50 p-3 text-xs text-zinc-600">
+              <pre className="mt-2 max-h-64 overflow-auto rounded bg-zinc-50 p-3 text-xs text-zinc-700">
                 {JSON.stringify(activeSignal.rawPayload, null, 2)}
               </pre>
             </details>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
-      {activeContact && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 px-4 py-8"
-          onClick={() => setActiveContactId(null)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-zinc-900">
-                  {contactLabel(activeContact)}
-                </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
-                  {activeContact.email ?? "no email"} ·{" "}
-                  {activeContact.hubspotContactId ? "in HubSpot" : "not yet in HubSpot"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveContactId(null)}
-                className="text-zinc-400 hover:text-zinc-600"
-              >
-                <XIcon className="h-5 w-5" />
-              </button>
-            </div>
-
+      <Modal
+        open={activeContact !== null}
+        onClose={() => setActiveContactId(null)}
+        title={activeContact ? contactLabel(activeContact) : ""}
+        description={
+          activeContact && (
+            <>
+              {activeContact.email ?? "no email"} ·{" "}
+              {activeContact.hubspotContactId ? "in HubSpot" : "not yet in HubSpot"}
+            </>
+          )
+        }
+      >
+        {activeContact && (
+          <>
             {activeContact.outreachReason && (
               <div className="mb-4 flex items-start gap-2 rounded-xl bg-zinc-50 p-3">
                 <SparkleIcon className="mt-0.5 h-4 w-4 shrink-0 text-persian-blue" />
@@ -838,45 +857,63 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
             )}
 
             {activePush ? (
-              <div className="rounded-xl border border-zinc-200 p-3">
-                <p className="text-sm text-zinc-600">
-                  Task{" "}
+              <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                <p className="text-sm text-zinc-700">
+                  <span className="font-medium text-emerald-800">Task created in HubSpot</span>{" "}
+                  {formatRelativeTime(activePush.pushedAt)}:{" "}
+                  &ldquo;{activePush.taskSubject}&rdquo;{" "}
                   {pushedTaskUrl ? (
                     <a
                       href={pushedTaskUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-xs text-persian-blue hover:underline"
+                      className="font-medium text-persian-blue underline-offset-2 hover:underline"
                     >
-                      {activePush.hubspotTaskId}
+                      Open task {activePush.hubspotTaskId}
+                      <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   ) : (
-                    <span className="font-mono text-xs">{activePush.hubspotTaskId}</span>
-                  )}{" "}
-                  created {formatRelativeTime(activePush.pushedAt)} — &ldquo;
-                  {activePush.taskSubject}&rdquo;
+                    <span className="font-mono text-xs text-zinc-500">#{activePush.hubspotTaskId}</span>
+                  )}
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-3">
-                {draftError && <p className="text-sm text-red-600">{draftError}</p>}
+              <form
+                className="flex flex-col gap-3"
+                aria-busy={isDrafting || isPushing}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!pushBlockedReason) handlePush();
+                }}
+              >
+                {isDrafting && (
+                  <p role="status" className="flex items-center gap-2 text-sm text-persian-blue">
+                    <SparkleIcon className="h-4 w-4 animate-pulse" />
+                    Claude is drafting the outreach…
+                  </p>
+                )}
+                {draftError && (
+                  <ErrorText>Couldn&rsquo;t draft outreach: {draftError}. You can still write the task yourself.</ErrorText>
+                )}
 
-                <Field label="Task Title">
+                <Field label="Task title" required>
                   <input
                     type="text"
+                    required
                     value={taskTitle}
                     disabled={isDrafting}
                     onChange={(e) => setTaskTitle(e.target.value)}
-                    className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none disabled:opacity-50"
+                    className={INPUT_CLASSES}
                   />
                 </Field>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <Field label="Task Type">
+                  <Field label="Task type">
                     <select
                       value={taskType}
                       onChange={(e) => setTaskType(e.target.value as HubSpotTaskType)}
-                      className="w-full rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+                      className={INPUT_CLASSES}
                     >
                       <option value="TODO">To-Do</option>
                       <option value="CALL">Call</option>
@@ -887,7 +924,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                     <select
                       value={priority}
                       onChange={(e) => setPriority(e.target.value as HubSpotTaskPriority | "")}
-                      className="w-full rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none"
+                      className={INPUT_CLASSES}
                     >
                       <option value="">None</option>
                       <option value="LOW">Low</option>
@@ -895,12 +932,14 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                       <option value="HIGH">High</option>
                     </select>
                   </Field>
-                  <Field label="Assigned to">
+                  <Field label="Assigned to" required>
                     <select
+                      required
                       value={ownerId}
                       onChange={(e) => setOwnerId(e.target.value)}
                       disabled={ownersLoading}
-                      className="w-full rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none disabled:opacity-50"
+                      aria-invalid={ownersError ? true : undefined}
+                      className={INPUT_CLASSES}
                     >
                       <option value="">{ownersLoading ? "Loading…" : "Select an owner"}</option>
                       {owners.map((owner) => (
@@ -911,54 +950,59 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
                     </select>
                   </Field>
                 </div>
-                {ownersError && (
-                  <p className="text-sm text-red-600">Couldn&rsquo;t load owners: {ownersError}</p>
-                )}
+                {ownersError && <ErrorText>Couldn&rsquo;t load HubSpot owners: {ownersError}. Reload the page to retry.</ErrorText>}
 
                 <Field label="Due date">
                   <input
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none sm:w-48"
+                    className={cn(INPUT_CLASSES, "sm:w-48")}
                   />
                 </Field>
 
                 <Field label="Notes">
                   <textarea
-                    value={isDrafting ? "Drafting…" : notes}
+                    value={notes}
+                    placeholder={isDrafting ? "Drafting…" : undefined}
                     disabled={isDrafting}
                     onChange={(e) => setNotes(e.target.value)}
                     rows={5}
-                    className="w-full rounded border border-zinc-300 px-3 py-1.5 text-sm focus:border-persian-blue focus:outline-none disabled:opacity-50"
+                    className={cn(INPUT_CLASSES, "leading-relaxed")}
                   />
                 </Field>
 
-                {pushError && <p className="text-sm text-red-600">{pushError}</p>}
+                {pushError && <ErrorText>Push failed: {pushError}. Check the fields and try again.</ErrorText>}
 
-                <div className="mt-1 flex justify-end">
+                <div className="mt-1 flex flex-col items-end gap-1.5">
                   <button
-                    type="button"
-                    onClick={handlePush}
-                    disabled={isPushing || isDrafting || !taskTitle || !ownerId}
-                    className="flex items-center gap-1.5 rounded-full bg-sea-buckthorn px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                    type="submit"
+                    disabled={isPushing || pushBlockedReason !== null}
+                    aria-busy={isPushing}
+                    aria-describedby={pushBlockedReason ? "push-blocked-reason" : undefined}
+                    className="flex h-10 items-center gap-1.5 rounded-full bg-sea-buckthorn px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 hover:bg-sea-buckthorn/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <PlusCircleIcon className="h-4 w-4" />
+                    <PlusCircleIcon className={cn("h-4 w-4", isPushing && "animate-pulse")} />
                     {isPushing ? "Creating…" : "Create Task in HubSpot"}
                   </button>
+                  {pushBlockedReason && !isPushing && (
+                    <p id="push-blocked-reason" className="text-xs text-zinc-500">
+                      {pushBlockedReason}
+                    </p>
+                  )}
                 </div>
-              </div>
+              </form>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
 
 function Flag({ label }: { label: string }) {
   return (
-    <span className="rounded border border-persian-blue/30 bg-persian-blue/5 px-1.5 py-0.5 text-[11px] font-medium text-persian-blue">
+    <span className="rounded border border-persian-blue/30 bg-persian-blue/5 px-1.5 py-0.5 text-xs font-medium text-persian-blue">
       {label}
     </span>
   );
