@@ -1,3 +1,4 @@
+import { companyAvatarUri } from "@/lib/company-avatar";
 import { isMissingColumnError } from "@/lib/db-errors";
 import { supabase } from "@/lib/supabase";
 import type { OriginChannel, RelationshipState } from "@/lib/types";
@@ -24,6 +25,9 @@ export type QueueEntity = {
   /** Company's country, from HubSpot or Reo firmographic enrichment — null
    * when unresolved. Powers the morning queue's geography filter. */
   companyCountry: string | null;
+  /** DiceBear monogram tile (SVG data URI) generated server-side from the
+   * company name — see lib/company-avatar.ts. Null if no name/domain. */
+  avatarUri: string | null;
 };
 
 type CompanyFields = {
@@ -173,6 +177,11 @@ export async function getQueueEntities(): Promise<QueueEntity[]> {
       contactEmail: contactEmailByCompany.get(row.company_id) ?? null,
       isCustomer: company?.is_customer ?? false,
       companyCountry: company?.country ?? null,
+      avatarUri: companyAvatarUri(
+        company?.name ?? null,
+        company?.domain ?? null,
+        contactEmailByCompany.get(row.company_id) ?? null
+      ),
     };
   });
 }

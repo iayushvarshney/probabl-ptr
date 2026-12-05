@@ -16,6 +16,7 @@ import {
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { formatRelativeTime, formatSignalLabel } from "@/lib/format";
+import { CompanyAvatar } from "@/components/CompanyAvatar";
 import type { EntityDetail, EntityDetailContact } from "@/lib/entity-detail";
 import type { HubSpotOwner, HubSpotTaskPriority, HubSpotTaskType } from "@/lib/hubspot";
 import {
@@ -430,30 +431,39 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
       </div>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">{companyTitle}</h1>
-          {detail.company.domain && detail.company.name && (
-            <p className="text-sm text-zinc-500">{detail.company.domain}</p>
-          )}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${RELATIONSHIP_STATE_BADGE_CLASSES[detail.relationshipState]}`}
-            >
-              {RELATIONSHIP_STATE_LABELS[detail.relationshipState]}
-            </span>
-            <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">
-              {detail.status}
-            </span>
-            {detail.company.isCustomer && (
-              <span
-                className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${CUSTOMER_BADGE_CLASSES}`}
-              >
-                Customer
-              </span>
+        <div className="flex items-start gap-4">
+          <CompanyAvatar
+            name={detail.company.name}
+            domain={detail.company.domain}
+            email={detail.contacts[0]?.email ?? null}
+            avatarUri={detail.company.avatarUri}
+            className="h-14 w-14"
+          />
+          <div>
+            <h1 className="text-xl font-semibold text-zinc-900">{companyTitle}</h1>
+            {detail.company.domain && detail.company.name && (
+              <p className="text-sm text-zinc-500">{detail.company.domain}</p>
             )}
-            {detail.company.isTargetAccount && <Flag label="Target" />}
-            {detail.company.hasOpenOpp && <Flag label="Open opp" />}
-            {detail.company.matchesIcp && <Flag label="ICP" />}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${RELATIONSHIP_STATE_BADGE_CLASSES[detail.relationshipState]}`}
+              >
+                {RELATIONSHIP_STATE_LABELS[detail.relationshipState]}
+              </span>
+              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600">
+                {detail.status}
+              </span>
+              {detail.company.isCustomer && (
+                <span
+                  className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${CUSTOMER_BADGE_CLASSES}`}
+                >
+                  Customer
+                </span>
+              )}
+              {detail.company.isTargetAccount && <Flag label="Target" />}
+              {detail.company.hasOpenOpp && <Flag label="Open opp" />}
+              {detail.company.matchesIcp && <Flag label="ICP" />}
+            </div>
           </div>
         </div>
         <div className="text-right">

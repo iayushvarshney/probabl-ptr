@@ -1,4 +1,5 @@
 import { isMissingColumnError } from "@/lib/db-errors";
+import { companyAvatarUri } from "@/lib/company-avatar";
 import { findOpenDealStage, getCompanyDetails, getCompanyOwnerId } from "@/lib/hubspot";
 import { timed } from "@/lib/perf";
 import { supabase } from "@/lib/supabase";
@@ -84,6 +85,8 @@ export type EntityDetail = {
     /** Claude's 2-3 line "about this company" blurb, generated once per
      * company and cached — null until the first entity-detail view for it. */
     aboutBlurb: string | null;
+    /** DiceBear monogram tile (SVG data URI) — see lib/company-avatar.ts. */
+    avatarUri: string | null;
   };
   contacts: EntityDetailContact[];
   signals: EntityDetailSignal[];
@@ -354,6 +357,7 @@ export async function getEntityDetail(entityId: string): Promise<EntityDetail | 
       lastActivityDate,
       website: website ?? (company.domain ? `https://${company.domain}` : null),
       aboutBlurb: company.about_blurb ?? null,
+      avatarUri: companyAvatarUri(company.name, company.domain, contacts[0]?.email ?? null),
     },
     contacts,
     signals,

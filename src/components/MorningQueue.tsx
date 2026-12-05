@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon, SearchIcon } from "@/components/icons";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CompanyAvatar } from "@/components/CompanyAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,119 +29,6 @@ function hasNoCompany(entity: QueueEntity): boolean {
 
 function isCustomer(entity: QueueEntity): boolean {
   return entity.isCustomer;
-}
-
-/**
- * Up to two initials for the company avatar: first letter of the first two
- * words of the company name ("Meridian Analytics" → "MA", "Taïga Data" →
- * "TD"); a single-word name gives one letter. With no name, falls back to
- * the domain's first label split on hyphens ("helios-robotics.example" →
- * "HR"), then the contact email's domain.
- */
-function initialsFor(entity: QueueEntity): string {
-  const domainLabel = (value: string | null) =>
-    value ? value.split("@").pop()!.split(".")[0].replace(/[-_]+/g, " ") : null;
-  const source =
-    entity.companyName ?? domainLabel(entity.companyDomain) ?? domainLabel(entity.contactEmail) ?? "";
-  const words = source.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const initials = words
-    .slice(0, 2)
-    .map((w) => w.charAt(0))
-    .join("")
-    .toLocaleUpperCase();
-  return initials || "?";
-}
-
-// Company logos come from Google's favicon service. (Clearbit's free logo
-// API has been shut down: logo.clearbit.com no longer resolves.) For a
-// domain Google has no icon for, it returns HTTP 404 with a 16x16
-// placeholder globe instead of an error, so anything smaller than
-// MIN_LOGO_PX counts as "no logo" and we show the letter instead.
-const MIN_LOGO_PX = 32;
-
-function logoUrlFor(domain: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
-}
-
-type LogoStatus = "loading" | "loaded" | "failed";
-
-// Final outcome per domain for this page session. Both "loaded" and
-// "failed" are terminal: once a domain settles, rows that remount (filter
-// changes, router.refresh() after "Refresh queue") start from the settled
-// result instead of re-fetching, so a logo never flickers or oscillates.
-const logoStatusCache = new Map<string, Exclude<LogoStatus, "loading">>();
-
-/**
- * Company logo with a stable initials fallback. The initials
- * AvatarFallback always renders underneath. The <img> sits on top, stays
- * invisible (opacity-0) until it has actually loaded, and is removed only if
- * it fails, so a pending or broken image never shows. State only ever moves
- * loading → loaded or loading → failed, never backwards: once a logo has
- * loaded, a later error event can't blank it. There's deliberately no
- * timeout. The previous 2s watchdog was what made loaded or still-lazy logos
- * disappear, and an image that's slow to load just shows the letter until
- * it arrives.
- */
-function CompanyAvatar({ entity, showLogo }: { entity: QueueEntity; showLogo: boolean }) {
-  // showLogo=false (demo mode): no <img> is ever rendered, so the browser
-  // never requests a favicon — the letter avatar is the final state.
-  const domain = showLogo ? entity.companyDomain : null;
-  const [status, setStatus] = useState<LogoStatus>(() =>
-    domain ? (logoStatusCache.get(domain) ?? "loading") : "failed"
-  );
-
-  const settle = useCallback(
-    (next: Exclude<LogoStatus, "loading">) => {
-      if (!domain) return;
-      // First outcome wins; later events for this domain are ignored.
-      const settled = logoStatusCache.get(domain) ?? next;
-      logoStatusCache.set(domain, settled);
-      setStatus(settled);
-    },
-    [domain]
-  );
-
-  const checkImage = useCallback(
-    (img: HTMLImageElement) =>
-      settle(img.naturalWidth >= MIN_LOGO_PX ? "loaded" : "failed"),
-    [settle]
-  );
-
-  // The row is server-rendered, so the image can finish loading before
-  // React hydrates and attaches onLoad. If that happens, the event is
-  // missed. On mount, check whether it already finished.
-  const imgRef = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (img?.complete && img.naturalWidth > 0) checkImage(img);
-    },
-    [checkImage]
-  );
-
-  return (
-    <Avatar className="h-11 w-11 shrink-0">
-      <AvatarFallback className="bg-persian-blue/10 text-sm font-semibold tracking-tight text-persian-blue">
-        {initialsFor(entity)}
-      </AvatarFallback>
-      {domain && status !== "failed" && (
-        // Plain <img>, not next/image: fetched directly from the browser,
-        // without going through Next's image optimizer.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          ref={imgRef}
-          src={logoUrlFor(domain)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onLoad={(e) => checkImage(e.currentTarget)}
-          onError={() => settle("failed")}
-          className={cn(
-            "absolute inset-0 h-full w-full rounded-full bg-white object-contain p-1.5 transition-opacity duration-150",
-            status === "loaded" ? "opacity-100" : "opacity-0"
-          )}
-        />
-      )}
-    </Avatar>
-  );
 }
 
 const CHANNEL_LABELS: Record<OriginChannel, string> = {
@@ -445,7 +332,13 @@ function QueueRow({
           {rank}
         </span>
 
-        <CompanyAvatar entity={entity} showLogo={showLogo} />
+        <CompanyAvatar
+          name={entity.companyName}
+          domain={entity.companyDomain}
+          email={entity.contactEmail}
+          avatarUri={entity.avatarUri}
+          logoDomain={showLogo ? entity.companyDomain : null}
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-2">
