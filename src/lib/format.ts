@@ -36,5 +36,8 @@ export function formatRelativeTime(iso: string | null, now: Date = new Date()): 
   if (hours < 24) return `${Math.round(hours)}h ago`;
   if (days < 7) return `${Math.round(days)}d ago`;
 
-  return then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // Fixed locale, not the machine's: this runs on the server and again in
+  // the browser during hydration, and differing locales ("Jul 17" vs
+  // "17 Jul") cause a hydration mismatch and a client re-render.
+  return then.toLocaleDateString("en-GB", { month: "short", day: "numeric" });
 }
