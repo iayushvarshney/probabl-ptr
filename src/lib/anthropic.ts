@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-export const USE_MOCK_CLAUDE = process.env.USE_MOCK_CLAUDE === "true";
+// DEMO_MODE=true (public demo) always mocks Claude — see lib/demo-mode.ts.
+export const USE_MOCK_CLAUDE =
+  process.env.USE_MOCK_CLAUDE === "true" || process.env.DEMO_MODE === "true";
 
 const apiKey = process.env.ANTHROPIC_API_KEY;
 

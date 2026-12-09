@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { NavBar } from "@/components/NavBar";
+import { isPublicDemo } from "@/lib/demo-mode";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <NavBar />
+        <NavBar showLogout={!isPublicDemo()} />
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
         </main>

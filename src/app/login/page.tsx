@@ -26,7 +26,7 @@ async function login(formData: FormData) {
     maxAge: SESSION_DURATION_MS / 1000,
   });
 
-  redirect(nextParam || "/");
+  redirect(nextParam || "/app");
 }
 
 export default async function LoginPage({

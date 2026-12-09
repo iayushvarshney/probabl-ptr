@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ptr — GTM Signal Intelligence</title>
+<meta name="claude:search" content="Marketing landing page for Ptr, a GTM signal-intelligence tool that merges buying signals from multiple sources, scores accounts, and tells sales who to contact first. Apple-style dark design with large type, a cinematic hero, feature sections, and a Launch demo button. A personal portfolio project built for a scikit-learn company's go-to-market team.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* DESIGN SYSTEM
+     Ground #070A1F / raised #0D1230 · ink #EAF0FF / dim #8A94C2 / faint #565F8C
+     Signal cyan #46E6C8 (one accent) · line rgba(130,145,210,.14)
+     Display: Space Grotesk · Body: Inter · generous whitespace, left+center mix */
+  :root{
+    --ground:#070A1F;--raised:#0D1230;--card:rgba(17,22,58,.6);
+    --ink:#EAF0FF;--dim:#8A94C2;--faint:#565F8C;
+    --signal:#46E6C8;--signal-2:#1F8C7E;--spark:#FF7A59;
+    --line:rgba(130,145,210,.14);--line-2:rgba(130,145,210,.28);
+    --maxw:1120px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--ground);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.6}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+  a{color:inherit;text-decoration:none}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<style>
+  nav{position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(16px);background:rgba(7,10,31,.6);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+  nav.scrolled{border-color:var(--line);background:rgba(7,10,31,.82)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-weight:600;font-size:17px}
+  .logo .d{width:10px;height:10px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 4px rgba(70,230,200,.15),0 0 16px var(--signal)}
+  .logo small{color:var(--faint);font-weight:400;font-size:12.5px;font-family:'Inter'}
+  .nav-cta{font-family:'Space Grotesk';font-weight:500;font-size:14px;color:#04150F;background:var(--signal);padding:9px 18px;border-radius:999px;transition:background .2s,transform .12s}
+  .nav-cta:hover{background:#5BF0D4}
+  .nav-cta:active{transform:translateY(1px)}
+  @media(max-width:620px){.logo small{display:none}}
+</style>
+<nav id="nav"><div class="wrap">
+  <a class="logo" href="#top"><span class="d"></span>Ptr <small>· Signal Intelligence</small></a>
+  <a class="nav-cta" href="/app">Launch demo</a>
+</div></nav>
+
+<!-- HERO -->
+<style>
+  .hero{position:relative;padding:150px 0 90px;text-align:center;overflow:hidden}
+  #heroField{position:absolute;inset:0;z-index:0;opacity:.85;pointer-events:none}
+  .hero-glow{position:absolute;z-index:0;width:720px;height:720px;left:50%;top:-120px;transform:translateX(-50%);
+    background:radial-gradient(circle,rgba(31,140,126,.35),transparent 65%);filter:blur(70px);pointer-events:none}
+  .hero .wrap{position:relative;z-index:2}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--signal);background:rgba(70,230,200,.07);
+    border:1px solid rgba(70,230,200,.2);border-radius:999px;padding:6px 14px;margin-bottom:30px}
+  .eyebrow .pulse{width:6px;height:6px;border-radius:50%;background:var(--signal);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .hero h1{font-family:'Space Grotesk';font-weight:600;font-size:clamp(40px,7vw,78px);line-height:1.02;letter-spacing:-1.6px;max-width:16ch;margin:0 auto 26px}
+  .hero h1 .c{color:var(--signal)}
+  .hero .lede{font-size:clamp(17px,2.4vw,21px);color:var(--dim);max-width:60ch;margin:0 auto 40px;line-height:1.55}
+  .hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{font-family:'Space Grotesk';font-weight:600;font-size:16px;padding:15px 30px;border-radius:999px;transition:transform .12s,box-shadow .2s,background .2s,border-color .2s}
+  .btn-p{color:#04150F;background:var(--signal)}
+  .btn-p:hover{background:#5BF0D4;box-shadow:0 16px 40px -12px rgba(70,230,200,.5)}
+  .btn-p:active{transform:translateY(1px)}
+  .btn-s{color:var(--ink);border:1px solid var(--line-2)}
+  .btn-s:hover{border-color:var(--signal);color:var(--signal)}
+  .hero-note{margin-top:22px;font-size:13px;color:var(--faint)}
+</style>
+<header id="top" class="hero">
+  <canvas id="heroField"></canvas>
+  <div class="hero-glow"></div>
+  <div class="wrap">
+    <span class="eyebrow"><span class="pulse"></span>A personal portfolio project · built for a GTM team</span>
+    <h1>Know who to contact <span class="c">today</span>, and&nbsp;why.</h1>
+    <p class="lede">Ptr pulls buying signals from across your stack, resolves them to real accounts, cross-references your CRM, and hands your sales team a ranked list every morning — not another dashboard to dig through.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-p" href="/app">Launch the live demo →</a>
+      <a class="btn btn-s" href="#how">See how it works</a>
+    </div>
+    <p class="hero-note">No sign-up. Synthetic data — no real customer information.</p>
+  </div>
+</header>
+
+<!-- PROBLEM STRIP -->
+<style>
+  .strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(13,18,48,.4)}
+  .strip .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:0;text-align:center}
+  .strip .cell{padding:40px 24px}
+  .strip .cell+.cell{border-left:1px solid var(--line)}
+  .strip .big{font-family:'Space Grotesk';font-weight:600;font-size:34px;color:var(--ink);letter-spacing:-.5px}
+  .strip .lbl{color:var(--dim);font-size:14.5px;margin-top:8px;line-height:1.45}
+  @media(max-width:720px){.strip .wrap{grid-template-columns:1fr}.strip .cell+.cell{border-left:none;border-top:1px solid var(--line)}}
+</style>
+<section class="strip"><div class="wrap">
+  <div class="cell"><div class="big">6 sources</div><div class="lbl">Product, developer, web &amp; ad signals merged onto one account</div></div>
+  <div class="cell"><div class="big">1 ranked list</div><div class="lbl">Every morning, sorted by who actually matters right now</div></div>
+  <div class="cell"><div class="big">1 click</div><div class="lbl">From a buying signal to a task in your CRM — in context</div></div>
+</div></section>
+
+<!-- HOW IT WORKS -->
+<style>
+  .sec{padding:110px 0}
+  .sec-head{text-align:center;max-width:62ch;margin:0 auto 70px}
+  .sec-head h2{font-family:'Space Grotesk';font-weight:600;font-size:clamp(30px,4.4vw,48px);letter-spacing:-1px;line-height:1.08;margin-bottom:18px}
+  .sec-head p{color:var(--dim);font-size:17px}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:s}
+  .step{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;overflow:hidden}
+  .step::before{counter-increment:s;content:"0" counter(s);position:absolute;top:18px;right:20px;font-family:'Space Grotesk';font-size:13px;color:var(--faint);letter-spacing:1px}
+  .step .ic{width:40px;height:40px;border-radius:11px;background:rgba(70,230,200,.1);border:1px solid rgba(70,230,200,.22);display:grid;place-items:center;margin-bottom:18px;color:var(--signal)}
+  .step h3{font-family:'Space Grotesk';font-weight:600;font-size:17px;margin-bottom:9px}
+  .step p{color:var(--dim);font-size:14px;line-height:1.55}
+  @media(max-width:900px){.flow{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.flow{grid-template-columns:1fr}}
+</style>
+<section id="how" class="sec"><div class="wrap">
+  <div class="sec-head">
+    <h2>Signals in. A prioritized morning queue out.</h2>
+    <p>The hard part of GTM isn't collecting signals — it's knowing which ones matter. Ptr does the connecting and ranking so your team starts the day knowing exactly where to spend it.</p>
+  </div>
+  <div class="flow">
+    <div class="step">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l2-7 4 14 2-7h4"/></svg></div>
+      <h3>Merge the signals</h3>
+      <p>Product signups, GitHub activity, docs reviews, ad clicks and more flow in from every source and land on one account.</p>
+    </div>
+    <div class="step">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
+      <h3>Cross-reference the CRM</h3>
+      <p>Is this a known contact? A target account? An open deal? Ptr checks your CRM so you never cold-email an active opportunity.</p>
+    </div>
+    <div class="step">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-6M2 12h6M22 12h-6M5 5l4 4M19 19l-4-4M19 5l-4 4M5 19l4-4"/></svg></div>
+      <h3>Score with intent</h3>
+      <p>A transparent, tunable formula ranks each account — relationship, signal strength, recency and ICP fit — not a black box.</p>
+    </div>
+    <div class="step">
+      <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h3>Act in one click</h3>
+      <p>AI explains why each account is here and drafts the outreach. Push a task to your CRM, or move on. That's the morning.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- SHOWCASE: the morning queue, abstracted -->
+<style>
+  .showcase{padding:30px 0 110px}
+  .frame{background:linear-gradient(180deg,rgba(13,18,48,.75),rgba(7,10,31,.9));border:1px solid var(--line-2);border-radius:22px;
+    overflow:hidden;box-shadow:0 50px 120px -50px rgba(0,0,0,.9)}
+  .frame-bar{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(7,10,31,.5)}
+  .frame-bar i{width:11px;height:11px;border-radius:50%;background:var(--faint);opacity:.5;display:inline-block}
+  .frame-bar .t{margin-left:14px;font-size:13px;color:var(--faint)}
+  .q{padding:14px}
+  .qh{display:flex;gap:10px;padding:10px 12px 16px;align-items:center}
+  .tab{font-size:13px;color:var(--dim);padding:6px 13px;border-radius:999px;border:1px solid var(--line)}
+  .tab.on{background:var(--signal);color:#04150F;border-color:var(--signal);font-weight:600}
+  .row{display:grid;grid-template-columns:32px 1.4fr .8fr auto;gap:14px;align-items:center;padding:15px 12px;border-top:1px solid var(--line)}
+  .av{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:600;font-size:13px;color:#04150F}
+  .nm{font-weight:600;font-size:14.5px}
+  .nm small{display:block;color:var(--faint);font-weight:400;font-size:12px;margin-top:2px}
+  .badge{font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .badge.hot{background:rgba(70,230,200,.12);border-color:rgba(70,230,200,.3);color:var(--signal)}
+  .why{color:var(--dim);font-size:13px}
+  .sc{font-family:'Space Grotesk';font-weight:600;font-size:18px;text-align:right}
+  @media(max-width:700px){.row{grid-template-columns:28px 1fr auto}.why,.sc{display:none}}
+</style>
+<section class="showcase"><div class="wrap">
+  <div class="frame">
+    <div class="frame-bar"><i></i><i></i><i></i><span class="t">Ptr — Morning Queue</span></div>
+    <div class="q">
+      <div class="qh"><span class="tab on">All</span><span class="tab">New contact · known company</span><span class="tab">Net new</span><span class="tab">Customers</span></div>
+      <div class="row">
+        <div class="av" style="background:#46E6C8">M</div>
+        <div class="nm">Meridian Analytics <small>meridian-analytics.io</small></div>
+        <span class="badge hot">Net-new · strong ICP</span>
+        <div class="sc">612</div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#8E7BF0;color:#fff">T</div>
+        <div class="nm">Taïga Data <small>taiga-data.io</small></div>
+        <span class="badge hot">New contact · open opp</span>
+        <div class="sc">548</div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#F0A65B">C</div>
+        <div class="nm">Corvus Energy <small>corvus-energy.io</small></div>
+        <span class="badge">Net-new · docs review</span>
+        <div class="sc">430</div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#5BC88E;color:#04150F">H</div>
+        <div class="nm">Helios Robotics <small>helios-robotics.io</small></div>
+        <span class="badge">Customer · expansion</span>
+        <div class="sc">340</div>
+      </div>
+    </div>
+  </div>
+  <p style="text-align:center;color:var(--faint);font-size:13px;margin-top:18px">Illustrative — the live demo is fully interactive, with synthetic accounts.</p>
+</div></section>
+
+<!-- WHY IT'S DIFFERENT -->
+<style>
+  .feat{padding:0 0 110px}
+  .feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .fc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:34px}
+  .fc.span{grid-column:1/-1}
+  .fc h3{font-family:'Space Grotesk';font-weight:600;font-size:21px;margin-bottom:12px;letter-spacing:-.3px}
+  .fc p{color:var(--dim);font-size:15px;line-height:1.6;max-width:56ch}
+  .fc .k{color:var(--signal);font-weight:600}
+  @media(max-width:760px){.feat-grid{grid-template-columns:1fr}}
+</style>
+<section class="feat"><div class="wrap">
+  <div class="sec-head" style="margin-bottom:46px">
+    <h2>Smarter than a signal feed.</h2>
+    <p>Plenty of tools collect signals. The value is in the intelligence layer on top.</p>
+  </div>
+  <div class="feat-grid">
+    <div class="fc">
+      <h3>The formula scores. The AI explains.</h3>
+      <p>Ranking is a <span class="k">deterministic, tunable model</span> — so it's trustworthy and you can retune it. AI writes the summary and the outreach, but never decides priority. No black box.</p>
+    </div>
+    <div class="fc">
+      <h3>Relationship state, not just a score</h3>
+      <p>A <span class="k">new contact at an account you already work</span> is a different play than a cold lead. Ptr knows the difference and prioritizes accordingly.</p>
+    </div>
+    <div class="fc span">
+      <h3>Context that writes itself</h3>
+      <p>For every account, Ptr says what happened, where they came from, who else to reach, and drafts a message tuned to the situation — academic, consulting or enterprise. Your team edits, not researches. <span class="k">The morning starts with answers, not a spreadsheet.</span></p>
+    </div>
+  </div>
+</div></section>
+
+<!-- FINAL CTA -->
+<style>
+  .final{padding:30px 0 120px;text-align:center}
+  .final .box{position:relative;background:linear-gradient(180deg,rgba(31,140,126,.16),rgba(13,18,48,.5));border:1px solid rgba(70,230,200,.25);border-radius:26px;padding:70px 32px;overflow:hidden}
+  .final h2{font-family:'Space Grotesk';font-weight:600;font-size:clamp(28px,4.2vw,44px);letter-spacing:-1px;margin-bottom:18px}
+  .final p{color:var(--dim);font-size:17px;max-width:52ch;margin:0 auto 34px}
+  .final .mini{margin-top:20px;font-size:13px;color:var(--faint)}
+</style>
+<section class="final"><div class="wrap"><div class="box">
+  <h2>See it work in sixty seconds.</h2>
+  <p>Jump straight into the live morning queue. No login, no setup — just the tool, running on synthetic data.</p>
+  <a class="btn btn-p" href="/app">Launch the live demo →</a>
+  <p class="mini">Built by Ayush Varshney · a portfolio project exploring GTM signal intelligence</p>
+</div></div></section>
+
+<!-- FOOTER -->
+<style>
+  footer{border-top:1px solid var(--line);padding:30px 0}
+  footer .wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;color:var(--faint);font-size:13px}
+  footer a:hover{color:var(--signal)}
+</style>
+<footer><div class="wrap">
+  <span>© 2026 · Ptr — a personal portfolio project</span>
+  <span>Synthetic data throughout · no real customer information</span>
+</div></footer>
+
+<script>
+  // nav border on scroll
+  const nav=document.getElementById('nav');
+  addEventListener('scroll',()=>nav.classList.toggle('scrolled',scrollY>12),{passive:true});
+
+  // hero signal field (same language as the login)
+  (function(){
+    const c=document.getElementById('heroField');if(!c)return;const x=c.getContext('2d');
+    let w,h,pts,raf;const DPR=Math.min(devicePixelRatio||1,2);
+    function size(){const r=c.parentElement.getBoundingClientRect();w=c.width=r.width*DPR;h=c.height=r.height*DPR;c.style.width=r.width+'px';c.style.height=r.height+'px';}
+    function init(){size();const n=Math.round((w*h)/(42000*DPR));pts=Array.from({length:Math.max(22,Math.min(60,n))},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.12*DPR,vy:(Math.random()-.5)*.12*DPR,r:(Math.random()*1.5+.6)*DPR,hot:Math.random()<.2}));}
+    function step(){x.clearRect(0,0,w,h);for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;}
+      for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y),m=160*DPR;if(d<m){x.strokeStyle=`rgba(70,230,200,${(1-d/m)*.2})`;x.lineWidth=DPR*.6;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();}}
+      for(const p of pts){x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fillStyle=p.hot?'rgba(70,230,200,.85)':'rgba(130,150,220,.45)';x.shadowColor=p.hot?'rgba(70,230,200,.8)':'transparent';x.shadowBlur=p.hot?9*DPR:0;x.fill();}x.shadowBlur=0;raf=requestAnimationFrame(step);}
+    const mq=matchMedia('(prefers-reduced-motion:reduce)');
+    if(!mq.matches){init();step();addEventListener('resize',()=>{cancelAnimationFrame(raf);init();step();});}
+  })();
+</script>
+</body>
+</html>

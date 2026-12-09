@@ -319,7 +319,7 @@ function QueueRow({
 
   return (
     <Link
-      href={`/entities/${entity.id}`}
+      href={`/app/entities/${entity.id}`}
       className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-persian-blue focus-visible:ring-offset-2"
     >
       <div className="relative flex items-start gap-3 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-4 transition-colors duration-150 group-hover:border-persian-blue/30 group-hover:bg-persian-blue/[0.02] sm:items-center sm:gap-4">

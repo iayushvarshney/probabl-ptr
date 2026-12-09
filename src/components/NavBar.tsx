@@ -9,12 +9,13 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   // An entity detail page lives under the queue, so the queue stays highlighted there.
-  { href: "/", label: "Morning Queue", icon: QueueIcon, match: (p: string) => p === "/" || p.startsWith("/entities") },
-  { href: "/analytics", label: "Analytics", icon: BarChartIcon, match: (p: string) => p.startsWith("/analytics") },
-  { href: "/settings", label: "Settings", icon: SettingsIcon, match: (p: string) => p.startsWith("/settings") },
+  { href: "/app", label: "Morning Queue", icon: QueueIcon, match: (p: string) => p === "/app" || p.startsWith("/app/entities") },
+  { href: "/app/analytics", label: "Analytics", icon: BarChartIcon, match: (p: string) => p.startsWith("/app/analytics") },
+  { href: "/app/settings", label: "Settings", icon: SettingsIcon, match: (p: string) => p.startsWith("/app/settings") },
 ];
 
-export function NavBar() {
+/** showLogout is false in the public demo, where there is no login. */
+export function NavBar({ showLogout = true }: { showLogout?: boolean }) {
   const pathname = usePathname();
 
   if (pathname === "/login") return null;
@@ -24,7 +25,7 @@ export function NavBar() {
       aria-label="Main"
       className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-2.5 sm:px-6"
     >
-      <Link href="/" aria-label="Probabl Sigint home" className="flex shrink-0 items-center gap-2 rounded-full">
+      <Link href="/app" aria-label="Probabl Sigint: Morning Queue" className="flex shrink-0 items-center gap-2 rounded-full">
         <Image src="/logo-mark.png" alt="" width={28} height={28} className="h-7 w-7" priority />
         <span className="hidden text-sm font-semibold text-persian-blue sm:inline">Probabl Sigint</span>
       </Link>
@@ -49,17 +50,21 @@ export function NavBar() {
             </Link>
           );
         })}
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-zinc-200" />
-        <form action={logout}>
-          <button
-            type="submit"
-            title="Log out"
-            aria-label="Log out"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
-          >
-            <PowerIcon className="h-4 w-4" />
-          </button>
-        </form>
+        {showLogout && (
+          <>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-zinc-200" />
+            <form action={logout}>
+              <button
+                type="submit"
+                title="Log out"
+                aria-label="Log out"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
+              >
+                <PowerIcon className="h-4 w-4" />
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </nav>
   );

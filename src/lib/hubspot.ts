@@ -5,7 +5,9 @@ import { timed } from "@/lib/perf";
 
 const HUBSPOT_API_BASE = "https://api.hubapi.com";
 
-export const USE_MOCK_HUBSPOT = process.env.USE_MOCK_HUBSPOT === "true";
+// DEMO_MODE=true (public demo) always mocks HubSpot — see lib/demo-mode.ts.
+export const USE_MOCK_HUBSPOT =
+  process.env.USE_MOCK_HUBSPOT === "true" || process.env.DEMO_MODE === "true";
 
 const token = process.env.HUBSPOT_PRIVATE_APP_TOKEN;
 

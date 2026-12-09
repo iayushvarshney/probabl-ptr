@@ -397,7 +397,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
       const res = await fetch(`/api/entities/${detail.id}/delete`, { method: "POST" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Delete failed");
-      router.push("/");
+      router.push("/app");
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "Delete failed");
       setIsDeleting(false);
@@ -422,7 +422,7 @@ export function EntityDetailView({ detail: initialDetail }: { detail: EntityDeta
     <div className="flex flex-col gap-6">
       <div>
         <Link
-          href="/"
+          href="/app"
           className="-ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-persian-blue transition-colors duration-150 hover:bg-persian-blue/10"
         >
           <ArrowLeftIcon className="h-4 w-4" />
